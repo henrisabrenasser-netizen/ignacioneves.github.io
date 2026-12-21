@@ -75,3 +75,4 @@ Fases, controladas só pelo servidor:
 - **Etapa 5:** ao desbloquear o celular, a conexão é refeita na hora, porque a antiga costuma estar morta sem o navegador perceber.
 - **Etapa 5:** "Jogar de novo" aparece no pódio e volta ao lobby com as mesmas pessoas e os pontos zerados.
 - **Etapa 5:** se o servidor for fechado, a sala acaba (estado em memória). A TV abre uma sala nova e os celulares voltam para a entrada.
+- **Etapa 6:** 181 prompts normais (26 com `{jogador}`) e 25 finais, todos com até 70 caracteres. Uma partida com 11 pessoas gasta 22 normais e 1 final. O tom foi liberado pelo "ok" geral, sem revisão prévia dos 20 exemplos.
