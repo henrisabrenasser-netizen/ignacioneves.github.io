@@ -5,10 +5,12 @@ import QRCode from 'qrcode';
 import { Server } from 'socket.io';
 import { Baralho } from './baralho.js';
 import { enderecoPublico, ipsLocais } from './endereco.js';
-import { ErroDeJogo } from './jogo.js';
+import { ErroDeJogo, TEMPOS } from './jogo.js';
 import { Salas } from './sala.js';
 
 const PORTA = Number(process.env.PORT ?? 3000);
+// VELOCIDADE=20 faz tudo durar 20 vezes menos. Serve para testes.
+const VELOCIDADE = Number(process.env.VELOCIDADE) || 1;
 const PROMPTS = JSON.parse(readFileSync(new URL('../data/prompts.json', import.meta.url), 'utf8'));
 const PUBLICO = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -44,7 +46,10 @@ const io = new Server(servidor, {
   pingInterval: 10_000,
   pingTimeout: 8_000,
 });
-const salas = new Salas(new Baralho(PROMPTS));
+const tempos = Object.fromEntries(
+  Object.entries(TEMPOS).map(([fase, duracao]) => [fase, duracao / VELOCIDADE]),
+);
+const salas = new Salas(new Baralho(PROMPTS), tempos);
 
 io.on('connection', (socket) => {
   let sala = null;

@@ -12,6 +12,9 @@ Party game de respostas e votação para 3 a 12 pessoas. O PC ligado na TV mostr
 - `npm install`: instala as dependências (só na primeira vez)
 - `npm start`: sobe o servidor em http://localhost:3000 (`PORT` muda a porta)
 - `npm test`: roda os testes
+- `npm run bots -- 11`: partida inteira e acelerada com 11 bots, com servidor próprio
+- `npm run bots -- 10 ABCD`: 10 bots entram na sala ABCD do servidor aberto, no ritmo normal
+- `VELOCIDADE=20` acelera todas as fases (só para testes)
 
 ## Tecnologia
 - Node.js 22 ou mais novo, com módulos ES (`import`), Express e Socket.IO.
@@ -67,3 +70,4 @@ Fases, controladas só pelo servidor:
 - **Etapa 3:** na votação, a TV mostra só a quantidade de votos. Mostrar quem falta votar entregaria os autores por eliminação.
 - **Etapa 3:** quando o tempo está acabando, o celular envia sozinho o que já foi escrito (ou os 3 votos já escolhidos).
 - **Etapa 3:** a hora do celular não importa. O servidor manda quanto falta e o navegador só conta.
+- **Etapa 4:** o script de bots também entra numa sala aberta, para dar para testar a TV sozinho.
