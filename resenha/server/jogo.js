@@ -1,86 +1,61 @@
-// Regras do jogo: máquina de estados pura. Nada de rede, e quem chama informa
-// que horas são (`agora`, em milissegundos).
-import { pontuarDuelo, pontuarFinal, pontuarWo } from './pontuacao.js';
+// Núcleo da partida: pessoas, relógio, pontos e troca de fases. As regras de cada
+// jogo ficam em `jogos/`. Aqui não há rede, e quem chama informa que horas são
+// (`agora`, em milissegundos).
+import { randomInt } from 'node:crypto';
+import { LIMITES, PARTES_DA_CARA, jogoPorId } from '../public/js/catalogo.js';
+import { MODOS } from './jogos/index.js';
+import { ErroDeJogo, limparTexto, semEnfeite, temAlgoVisivel } from './texto.js';
 
-export const MIN_JOGADORES = 3;
+export { ErroDeJogo };
+
 export const MAX_JOGADORES = 12;
 export const MAX_PESSOAS = 60;
-export const MAX_APELIDO = 12;
-export const MAX_RESPOSTA = 80;
-export const VOTOS_NA_FINAL = 3;
-const RODADAS = 2;
+export const MAX_APELIDO = LIMITES.apelido;
+const TEMPO_INTRO = 30_000;
+/** Se só falta quem está sem conexão, o relógio encurta para isto. */
+export const PRESSA = 12_000;
 
-/** Duração de cada fase. LOBBY e PODIO não têm relógio: quem decide é a TV. */
-export const TEMPOS = {
-  RESPONDER: 90_000,
-  DUELO_VOTO: 20_000,
-  DUELO_RESULTADO: 10_000,
-  PLACAR: 12_000,
-  FINAL_RESPONDER: 90_000,
-  FINAL_VOTO: 45_000,
-};
-
-/** Erro causado por uma ação inválida. A mensagem pode ser mostrada a quem jogou. */
-export class ErroDeJogo extends Error {}
-
-/** Junta espaços e tira caracteres de controle e de direção, que bagunçam a tela. */
-export function limparTexto(texto) {
-  if (typeof texto !== 'string') return '';
-  return texto
-    .replace(/\s+/gu, ' ')
-    .replace(/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '')
-    .trim();
-}
-
-/** "Zé", "ze" e "ZE" contam como o mesmo apelido. */
-function chaveDoApelido(apelido) {
-  return apelido.normalize('NFKD').replace(/[\p{M}\p{Cf}\s]/gu, '').toLowerCase();
-}
-
-function temAlgoVisivel(texto) {
-  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(texto);
-}
-
-function embaralhar(lista, aleatorio) {
-  const copia = [...lista];
-  for (let i = copia.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(aleatorio() * (i + 1));
-    [copia[i], copia[j]] = [copia[j], copia[i]];
-  }
-  return copia;
+function validarCara(cara) {
+  return Object.values(PARTES_DA_CARA).map((opcoes, i) => {
+    const parte = Array.isArray(cara) ? cara[i] : null;
+    return Number.isInteger(parte) && parte >= 0 && parte < opcoes ? parte : randomInt(opcoes);
+  });
 }
 
 export class Jogo {
   fase = 'LOBBY';
-  partida = 0; // conta as partidas da sala, para nada de uma se confundir com a outra
-  rodada = 0;
   passo = 0; // muda a cada troca de fase
+  partida = 0; // conta as partidas da sala, para nada de uma se confundir com a outra
+  escolhido = 'na-lata';
 
-  /** Todas as pessoas da sala, por ordem de chegada: { id, apelido, cor, pontos, plateia }. */
+  /** Jogo em andamento: um objeto de uma das classes de `jogos/`, ou null no menu. */
+  modo = null;
+
+  /**
+   * Todas as pessoas da sala, por ordem de chegada:
+   * { id, apelido, cor, cara, pontos, plateia, ausente, coroas }.
+   */
   pessoas = [];
-
-  /** Duelos da rodada: { id, prompt, autores, respostas, votos: Map(pessoa -> 0 ou 1), resultado }. */
-  duelos = [];
-
-  /** Rodada final: { prompt, respostas: Map(pessoa -> texto), opcoes, votos: Map(pessoa -> índices) }. */
-  final = null;
 
   /** Hora em que a fase atual acaba, ou null se ela não tem relógio ou está em pausa. */
   prazo = null;
+  duracao = null;
 
-  #indice = -1;
+  #agora = 0;
   #restanteNaPausa = null;
-  #sortearPrompt;
+  #entenderam = new Set();
+  #baralho;
   #aleatorio;
-  #tempos;
+  #velocidade;
 
   /**
-   * @param sortearPrompt função que recebe 'normal' ou 'final' e devolve um prompt ainda não usado
+   * @param baralho objeto com `sortear(monte)`, que devolve algo ainda não usado
+   * @param velocidade 20 faz tudo durar 20 vezes menos (só para testes)
    */
-  constructor({ sortearPrompt, aleatorio = Math.random, tempos = TEMPOS }) {
-    this.#sortearPrompt = sortearPrompt;
+  constructor({ baralho, aleatorio = Math.random, velocidade = 1 }) {
+    this.#baralho = baralho;
     this.#aleatorio = aleatorio;
-    this.#tempos = tempos;
+    this.#velocidade = velocidade;
   }
 
   // --- Consultas ---
@@ -90,20 +65,13 @@ export class Jogo {
     return this.pessoas.filter((pessoa) => !pessoa.plateia);
   }
 
-  get duelo() {
-    return this.duelos[this.#indice] ?? null;
-  }
-
-  get numeroDoDuelo() {
-    return this.#indice + 1;
+  /** Quem manda na partida pelo celular: a primeira pessoa a chegar que esteja conectada. */
+  get anfitriao() {
+    return this.pessoas.find((pessoa) => !pessoa.ausente) ?? null;
   }
 
   get pausado() {
     return this.#restanteNaPausa !== null;
-  }
-
-  get duracao() {
-    return this.#tempos[this.fase] ?? null;
   }
 
   pessoa(id) {
@@ -115,22 +83,9 @@ export class Jogo {
     return this.prazo === null ? null : Math.max(0, this.prazo - agora);
   }
 
-  /** Duelos que a pessoa ainda precisa responder, sempre na mesma ordem. */
-  pendentes(pessoa) {
-    return this.duelos.filter((duelo) => {
-      const lado = duelo.autores.indexOf(pessoa);
-      return lado !== -1 && duelo.respostas[lado] === null;
-    });
-  }
-
-  /** Todos votam no duelo, menos os dois autores. */
-  get votantesDoDuelo() {
-    return this.pessoas.filter((pessoa) => !this.duelo.autores.includes(pessoa));
-  }
-
-  /** Na final vota quem tem pelo menos uma resposta de outra pessoa para escolher. */
-  get votantesDaFinal() {
-    return this.pessoas.filter((pessoa) => this.final.opcoes.some((autor) => autor !== pessoa));
+  /** Quem ainda não tocou em "Entendi" na tela de regras. */
+  get lendoRegras() {
+    return this.jogadores.filter((pessoa) => !this.#entenderam.has(pessoa));
   }
 
   /** Jogadores do primeiro ao último. Quem empata divide a posição. */
@@ -147,29 +102,51 @@ export class Jogo {
 
   // --- Entrada e saída ---
 
-  entrar(id, apelidoDigitado) {
+  entrar(id, apelidoDigitado, cara) {
     const apelido = limparTexto(apelidoDigitado);
     if (!temAlgoVisivel(apelido)) throw new ErroDeJogo('Escolha um apelido.');
     if (apelido.length > MAX_APELIDO) {
       throw new ErroDeJogo(`O apelido pode ter até ${MAX_APELIDO} letras.`);
     }
-    const chave = chaveDoApelido(apelido);
-    if (this.pessoas.some((outra) => chaveDoApelido(outra.apelido) === chave)) {
+    const chave = semEnfeite(apelido);
+    if (this.pessoas.some((outra) => semEnfeite(outra.apelido) === chave)) {
       throw new ErroDeJogo('Já tem alguém com esse apelido. Escolha outro.');
     }
     if (this.pessoas.length >= MAX_PESSOAS) throw new ErroDeJogo('A sala está cheia.');
 
-    const pessoa = { id, apelido, cor: this.#corLivre(), pontos: 0, pontosAntes: 0, plateia: true };
+    const pessoa = {
+      id,
+      apelido,
+      cor: this.#corLivre(),
+      cara: validarCara(cara),
+      pontos: 0,
+      pontosAntes: 0, // no começo da rodada, para o placar mostrar quanto a pessoa ganhou
+      pontosVistos: 0, // o que o celular pode mostrar sem estragar a revelação da TV
+      coroas: 0, // partidas vencidas nesta sala
+      plateia: true,
+      ausente: false,
+    };
     this.pessoas.push(pessoa);
     if (this.fase === 'LOBBY') this.#distribuirVagas();
     return pessoa;
   }
 
-  /**
-   * Tira alguém da sala. O que essa pessoa escreveu e ainda não apareceu na TV é
-   * descartado, e o adversário ganha como se ela não tivesse respondido.
-   */
+  mudarCara(id, cara) {
+    const pessoa = this.pessoa(id);
+    if (pessoa) pessoa.cara = validarCara(cara);
+  }
+
+  /** Marca quem ficou um tempo sem conexão. Essa pessoa deixa de segurar o jogo. */
+  ausentar(id, ausente, agora) {
+    this.#agora = agora;
+    const pessoa = this.pessoa(id);
+    if (!pessoa) return;
+    pessoa.ausente = ausente;
+    this.#conferirFaltantes();
+  }
+
   remover(id, agora) {
+    this.#agora = agora;
     const pessoa = this.pessoa(id);
     if (!pessoa) throw new ErroDeJogo('Essa pessoa já saiu.');
     this.pessoas = this.pessoas.filter((outra) => outra !== pessoa);
@@ -179,27 +156,35 @@ export class Jogo {
       return;
     }
     if (this.fase === 'PODIO') return;
-    if (this.jogadores.length < 2) {
-      this.#voltarAoLobby();
+    if (this.jogadores.length < jogoPorId(this.modo.id).minimo - 1) {
+      this.#abrirMenu();
       return;
     }
-    for (const duelo of this.duelos.slice(this.#indice + 1)) {
-      const lado = duelo.autores.indexOf(pessoa);
-      if (lado !== -1) duelo.respostas[lado] = null;
-    }
-    if (this.fase === 'FINAL_RESPONDER') this.final.respostas.delete(pessoa);
-    this.#avancarSeTodosForam(agora);
+    if (!pessoa.plateia && this.fase !== 'INTRO') this.modo.remover(pessoa);
+    this.#conferirFaltantes();
   }
 
-  // --- Ações da TV ---
+  // --- Comandos do anfitrião ---
 
-  comecar(agora) {
+  escolher(id) {
     this.#exigirFase('LOBBY');
-    if (this.jogadores.length < MIN_JOGADORES) {
-      throw new ErroDeJogo(`Precisa de pelo menos ${MIN_JOGADORES} jogadores.`);
+    if (!jogoPorId(id)) throw new ErroDeJogo('Esse jogo não existe.');
+    this.escolhido = id;
+  }
+
+  /** Começa o jogo escolhido, do menu ou direto do pódio. */
+  comecar(agora) {
+    if (this.fase !== 'PODIO') this.#exigirFase('LOBBY');
+    const { minimo, nome } = jogoPorId(this.escolhido);
+    if (this.pessoas.length < minimo) {
+      throw new ErroDeJogo(`${nome} precisa de pelo menos ${minimo} pessoas.`);
     }
+    this.#agora = agora;
+    if (this.fase === 'PODIO') this.#abrirMenu();
     this.partida += 1;
-    this.#iniciarRodada(1, agora);
+    this.modo = new MODOS[this.escolhido](this);
+    this.#entenderam.clear();
+    this.mudarFase('INTRO', TEMPO_INTRO);
   }
 
   pausar(agora) {
@@ -210,9 +195,10 @@ export class Jogo {
 
   continuar(agora) {
     if (!this.pausado) throw new ErroDeJogo('O jogo não está em pausa.');
+    this.#agora = agora;
     this.prazo = agora + this.#restanteNaPausa;
     this.#restanteNaPausa = null;
-    this.#avancarSeTodosForam(agora); // alguém pode ter sido expulso durante a pausa
+    this.#conferirFaltantes(); // alguém pode ter sido expulso durante a pausa
   }
 
   /**
@@ -222,230 +208,110 @@ export class Jogo {
    */
   pular(agora, passoVisto = this.passo) {
     if (this.duracao === null) throw new ErroDeJogo('Não há o que pular agora.');
-    if (passoVisto === this.passo) this.#avancar(agora);
+    this.#agora = agora;
+    if (passoVisto === this.passo) this.#avancar();
   }
 
-  jogarDeNovo() {
-    this.#exigirFase('PODIO');
-    this.#voltarAoLobby();
+  /** Volta ao menu, no pódio ou abandonando a partida no meio. */
+  abrirMenu(agora) {
+    if (this.fase === 'LOBBY') throw new ErroDeJogo('O menu já está aberto.');
+    this.#agora = agora;
+    this.#abrirMenu();
   }
 
   /** Avança se o tempo da fase acabou. Devolve se algo mudou. */
   conferirRelogio(agora) {
     if (this.prazo === null || agora < this.prazo) return false;
-    this.#avancar(agora);
+    this.#agora = agora;
+    this.#avancar();
     return true;
   }
 
   // --- Ações dos celulares ---
 
-  responder(id, dueloId, texto, agora) {
-    const pessoa = this.#exigirAcao(id, 'RESPONDER');
-    const duelo = this.duelos.find((d) => d.id === dueloId);
-    const lado = duelo?.autores.indexOf(pessoa) ?? -1;
-    if (lado === -1) throw new ErroDeJogo('Essa pergunta não é sua.');
-    if (duelo.respostas[lado] !== null) throw new ErroDeJogo('Você já respondeu essa.');
-    duelo.respostas[lado] = this.#validarResposta(texto);
-    this.#avancarSeTodosForam(agora);
+  /** Repassa ao jogo atual a ação de uma pessoa, depois de conferir se ela vale agora. */
+  agir(id, acao, dados, agora) {
+    const pessoa = this.pessoa(id);
+    if (!pessoa) throw new ErroDeJogo('Você não está nesta sala.');
+    const acoes = this.fase === 'INTRO' ? { entendi: 'INTRO' } : this.modo?.constructor.acoes ?? {};
+    const fases = Object.hasOwn(acoes, acao) ? [acoes[acao]].flat() : [];
+    if (!fases.includes(this.fase)) throw new ErroDeJogo('Não dá para fazer isso agora.');
+    if (this.pausado) throw new ErroDeJogo('O jogo está em pausa.');
+    this.#agora = agora;
+    if (acao === 'entendi') this.#entenderam.add(pessoa);
+    else this.modo[acao](pessoa, dados ?? {});
+    this.#conferirFaltantes();
   }
 
-  votar(id, dueloId, opcao, agora) {
-    const pessoa = this.#exigirAcao(id, 'DUELO_VOTO');
-    if (this.duelo.id !== dueloId) throw new ErroDeJogo('Essa votação já acabou.');
-    if (this.duelo.autores.includes(pessoa)) throw new ErroDeJogo('Você não vota no seu próprio duelo.');
-    if (this.duelo.votos.has(pessoa)) throw new ErroDeJogo('Você já votou.');
-    if (opcao !== 0 && opcao !== 1) throw new ErroDeJogo('Voto inválido.');
-    this.duelo.votos.set(pessoa, opcao);
-    this.#avancarSeTodosForam(agora);
-  }
+  // --- Serviços para os jogos ---
 
-  responderFinal(id, texto, agora) {
-    const pessoa = this.#exigirAcao(id, 'FINAL_RESPONDER');
-    if (pessoa.plateia) throw new ErroDeJogo('A plateia só vota.');
-    if (this.final.respostas.has(pessoa)) throw new ErroDeJogo('Você já respondeu.');
-    this.final.respostas.set(pessoa, this.#validarResposta(texto));
-    this.#avancarSeTodosForam(agora);
-  }
-
-  /** `escolhas` traz 3 índices de respostas. Pode repetir para dar mais de um voto à mesma. */
-  votarFinal(id, escolhas, agora) {
-    const pessoa = this.#exigirAcao(id, 'FINAL_VOTO');
-    const { opcoes, votos } = this.final;
-    if (votos.has(pessoa)) throw new ErroDeJogo('Você já votou.');
-    if (!Array.isArray(escolhas) || escolhas.length !== VOTOS_NA_FINAL) {
-      throw new ErroDeJogo(`Distribua os ${VOTOS_NA_FINAL} votos.`);
-    }
-    if (!escolhas.every((i) => Number.isInteger(i) && i >= 0 && i < opcoes.length)) {
-      throw new ErroDeJogo('Voto inválido.');
-    }
-    if (escolhas.some((i) => opcoes[i] === pessoa)) throw new ErroDeJogo('Não vale votar em si.');
-    votos.set(pessoa, [...escolhas]);
-    this.#avancarSeTodosForam(agora);
-  }
-
-  // --- Andamento da partida ---
-
-  #mudarFase(fase, agora) {
+  mudarFase(fase, duracao = this.modo?.constructor.tempos[fase] ?? null) {
     this.fase = fase;
     this.passo += 1;
+    this.duracao = duracao === null ? null : duracao / this.#velocidade;
     this.#restanteNaPausa = null;
-    this.prazo = this.duracao === null ? null : agora + this.duracao;
-  }
-
-  #avancar(agora) {
-    switch (this.fase) {
-      case 'RESPONDER':
-      case 'DUELO_RESULTADO':
-        this.#proximoDuelo(agora);
-        break;
-      case 'DUELO_VOTO':
-        this.#apurarDuelo();
-        this.#mudarFase('DUELO_RESULTADO', agora);
-        break;
-      case 'PLACAR':
-        if (this.rodada < RODADAS) this.#iniciarRodada(this.rodada + 1, agora);
-        else this.#iniciarFinal(agora);
-        break;
-      case 'FINAL_RESPONDER':
-        this.final.opcoes = embaralhar(this.final.respostas.keys(), this.#aleatorio);
-        if (this.votantesDaFinal.length === 0) this.#mudarFase('PODIO', agora);
-        else this.#mudarFase('FINAL_VOTO', agora);
-        break;
-      case 'FINAL_VOTO':
-        this.#apurarFinal();
-        this.#mudarFase('PODIO', agora);
-        break;
-      default:
-        throw new Error(`Não sei avançar a partir de ${this.fase}`);
+    this.prazo = this.duracao === null ? null : this.#agora + this.duracao;
+    if (fase === 'PODIO') this.#coroar();
+    if (!this.modo?.constructor.suspense.includes(fase)) {
+      for (const pessoa of this.pessoas) pessoa.pontosVistos = pessoa.pontos;
     }
   }
 
-  #avancarSeTodosForam(agora) {
-    if (this.pausado) return;
-    const acabou = {
-      RESPONDER: () => this.jogadores.every((pessoa) => this.pendentes(pessoa).length === 0),
-      DUELO_VOTO: () => this.votantesDoDuelo.every((pessoa) => this.duelo.votos.has(pessoa)),
-      FINAL_RESPONDER: () => this.jogadores.every((pessoa) => this.final.respostas.has(pessoa)),
-      FINAL_VOTO: () => this.votantesDaFinal.every((pessoa) => this.final.votos.has(pessoa)),
-    }[this.fase];
-    if (acabou?.()) this.#avancar(agora);
-  }
-
-  #guardarPontos() {
+  /** Marca o começo de uma rodada, para o placar saber quanto cada um ganhou nela. */
+  guardarPontos() {
     for (const pessoa of this.pessoas) pessoa.pontosAntes = pessoa.pontos;
   }
 
+  sortear(monte) {
+    return this.#baralho.sortear(monte);
+  }
+
+  embaralhar(lista) {
+    const copia = [...lista];
+    for (let i = copia.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(this.#aleatorio() * (i + 1));
+      [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+  }
+
+  // --- Andamento ---
+
+  #avancar() {
+    if (this.fase === 'INTRO') this.modo.iniciar();
+    else this.modo.avancar();
+  }
+
   /**
-   * Jogadores em círculo: o prompt `i` vai para os jogadores `i` e `i + 1`, e cada um
-   * responde 2. Os duelos são embaralhados de novo antes de ir para a TV, senão dois
-   * duelos seguidos teriam sempre um autor em comum e daria para adivinhar.
+   * Avança assim que todos agiram. Se só falta quem está sem conexão, encurta o
+   * relógio em vez de avançar: o celular pode só ter bloqueado a tela.
    */
-  #iniciarRodada(rodada, agora) {
-    this.rodada = rodada;
-    this.#guardarPontos();
-    this.#indice = -1;
-    const circulo = embaralhar(this.jogadores, this.#aleatorio);
-    const duelos = circulo.map((jogador, i) => {
-      const autores = embaralhar([jogador, circulo[(i + 1) % circulo.length]], this.#aleatorio);
-      return {
-        prompt: this.#novoPrompt('normal', autores),
-        autores,
-        respostas: [null, null],
-        votos: new Map(),
-        resultado: null,
-      };
-    });
-    this.duelos = embaralhar(duelos, this.#aleatorio)
-      .map((duelo, i) => ({ id: `${this.partida}.${rodada}.${i + 1}`, ...duelo }));
-    this.#mudarFase('RESPONDER', agora);
-  }
-
-  #proximoDuelo(agora) {
-    this.#indice += 1;
-    while (this.duelo && this.duelo.respostas.every((resposta) => resposta === null)) this.#indice += 1;
-
-    if (!this.duelo) {
-      this.#mudarFase('PLACAR', agora);
-    } else if (this.duelo.respostas.includes(null) || this.votantesDoDuelo.length === 0) {
-      this.#apurarDuelo();
-      this.#mudarFase('DUELO_RESULTADO', agora);
-    } else {
-      this.#mudarFase('DUELO_VOTO', agora);
+  #conferirFaltantes() {
+    if (this.pausado || !this.modo || this.fase === 'PODIO') return;
+    const faltam = this.fase === 'INTRO' ? this.lendoRegras : this.modo.faltam();
+    if (!faltam) return;
+    if (faltam.length === 0) {
+      this.#avancar();
+    } else if (faltam.every((p) => p.ausente) && this.pessoas.some((p) => !p.ausente)) {
+      this.prazo = Math.min(this.prazo, this.#agora + PRESSA / this.#velocidade);
     }
   }
 
-  #apurarDuelo() {
-    const { autores, respostas, votos } = this.duelo;
-    const contagem = [0, 0];
-    for (const opcao of votos.values()) contagem[opcao] += 1;
-
-    const wo = respostas.includes(null);
-    const { pontos, unanimidade } = wo
-      ? { pontos: pontuarWo(respostas.map((resposta) => resposta !== null)), unanimidade: false }
-      : pontuarDuelo(contagem, this.rodada);
-    this.duelo.resultado = { pontos, unanimidade, wo };
-    autores.forEach((autor, i) => { autor.pontos += pontos[i]; });
-  }
-
-  #iniciarFinal(agora) {
-    this.#guardarPontos();
-    this.final = {
-      prompt: this.#novoPrompt('final', []),
-      respostas: new Map(),
-      opcoes: [],
-      votos: new Map(),
-    };
-    this.#mudarFase('FINAL_RESPONDER', agora);
-  }
-
-  #apurarFinal() {
-    const { opcoes, votos } = this.final;
-    const recebidos = opcoes.map(() => 0);
-    for (const escolhas of votos.values()) for (const i of escolhas) recebidos[i] += 1;
-    opcoes.forEach((autor, i) => { autor.pontos += pontuarFinal(recebidos[i]); });
-  }
-
-  #voltarAoLobby() {
-    this.rodada = 0;
-    this.duelos = [];
-    this.final = null;
-    this.#indice = -1;
-    for (const pessoa of this.pessoas) {
-      pessoa.pontos = 0;
-      pessoa.pontosAntes = 0;
+  #coroar() {
+    for (const { pessoa, posicao, pontos } of this.classificacao()) {
+      if (posicao === 1 && pontos > 0) pessoa.coroas += 1;
     }
+  }
+
+  #abrirMenu() {
+    this.modo = null;
+    for (const pessoa of this.pessoas) Object.assign(pessoa, { pontos: 0, pontosAntes: 0 });
     this.#distribuirVagas();
-    this.#mudarFase('LOBBY', 0);
+    this.mudarFase('LOBBY', null);
   }
-
-  /** Troca {jogador} por alguém da sala, de preferência quem não vai responder. */
-  #novoPrompt(tipo, autores) {
-    const outros = this.jogadores.filter((pessoa) => !autores.includes(pessoa));
-    const [citado] = embaralhar(outros.length > 0 ? outros : this.jogadores, this.#aleatorio);
-    return this.#sortearPrompt(tipo).replaceAll('{jogador}', () => citado.apelido);
-  }
-
-  // --- Validação ---
 
   #exigirFase(fase) {
     if (this.fase !== fase) throw new ErroDeJogo('Não dá para fazer isso agora.');
-  }
-
-  #exigirAcao(id, fase) {
-    this.#exigirFase(fase);
-    if (this.pausado) throw new ErroDeJogo('O jogo está em pausa.');
-    const pessoa = this.pessoa(id);
-    if (!pessoa) throw new ErroDeJogo('Você não está nesta sala.');
-    return pessoa;
-  }
-
-  #validarResposta(digitada) {
-    const texto = limparTexto(digitada);
-    if (!temAlgoVisivel(texto)) throw new ErroDeJogo('Escreva alguma coisa.');
-    if (texto.length > MAX_RESPOSTA) {
-      throw new ErroDeJogo(`A resposta pode ter até ${MAX_RESPOSTA} caracteres.`);
-    }
-    return texto;
   }
 
   /** Menor número de cor que ninguém está usando. A tela decide qual cor é cada número. */

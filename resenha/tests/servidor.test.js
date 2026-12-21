@@ -90,7 +90,7 @@ test('dois celulares entram na sala e aparecem na TV', { timeout: 10_000 }, asyn
 test('pedidos malformados são recusados sem derrubar o servidor', { timeout: 10_000 }, async () => {
   const intruso = await ligar();
   for (const dados of [null, undefined, 7, 'x', [], { codigo: {} }, { codigo: 'BBBB', apelido: {} }]) {
-    for (const evento of ['jogador:entrar', 'jogador:voltar']) {
+    for (const evento of ['jogador:entrar', 'jogador:voltar', 'jogador:agir', 'jogador:reagir', 'comandar', 'desenho']) {
       const resposta = await intruso.pedir(evento, dados);
       assert.equal(resposta.ok, false);
       assert.doesNotMatch(resposta.erro, /Algo deu errado/);
@@ -100,39 +100,40 @@ test('pedidos malformados são recusados sem derrubar o servidor', { timeout: 10
   assert.equal((await fetch(base)).status, 200);
 });
 
-test('celular não comanda a partida e TV não joga', { timeout: 10_000 }, async () => {
+/** Uma TV e `total` celulares ligados de verdade, com o jogo escolhido e as regras na tela. */
+async function partida(id, total) {
   const tv = await ligar();
   const { codigo } = await tv.pedir('tv:abrir', {});
-  const ana = await ligar();
-  await ana.pedir('jogador:entrar', { codigo, apelido: 'Ana' });
-  assert.match((await ana.pedir('tv:comecar', {})).erro, /Só a TV/);
-  assert.match((await tv.pedir('tv:comecar', {})).erro, /pelo menos 3/);
-  assert.match((await tv.pedir('jogador:votar', { duelo: '1.1.1', opcao: 0 })).erro, /não está nesta sala/);
-  assert.match((await ana.pedir('jogador:responder', null)).erro, /Não dá para fazer isso agora/);
-});
-
-/** TV e `total` celulares com a partida começada. */
-async function partida(total) {
-  const tv = await ligar();
-  const { codigo } = await tv.pedir('tv:abrir', {});
-  const celulares = [];
-  for (let i = 0; i < total; i += 1) {
-    const celular = await ligar();
-    const { token } = await celular.pedir('jogador:entrar', { codigo, apelido: `Pessoa ${i}` });
-    Object.assign(celular, { token, apelido: `Pessoa ${i}` });
-    celulares.push(celular);
+  const celulares = await Promise.all(Array.from({ length: total }, ligar));
+  for (const [i, celular] of celulares.entries()) {
+    const { token } = await celular.pedir('jogador:entrar', { codigo, apelido: `Pessoa ${i}`, cara: [1, 1, 1] });
+    celular.token = token;
   }
-  assert.equal((await tv.pedir('tv:comecar', {})).ok, true);
-  await Promise.all(celulares.map((c) => c.esperar((e) => e.fase === 'RESPONDER')));
+  assert.equal((await tv.pedir('comandar', { comando: 'escolher', jogo: id })).ok, true);
+  assert.equal((await tv.pedir('comandar', { comando: 'comecar' })).ok, true);
+  await tv.esperar((e) => e.fase === 'INTRO');
+  await tv.pedir('comandar', { comando: 'pular' });
+  await Promise.all(celulares.map((c) => c.esperar((e) => e.fase !== 'LOBBY' && e.fase !== 'INTRO')));
   return { tv, codigo, celulares };
 }
 
+test('quem pode mandar o quê', { timeout: 10_000 }, async () => {
+  const intruso = await ligar();
+  assert.match((await intruso.pedir('comandar', { comando: 'comecar' })).erro, /não está nesta sala/);
+  const { tv, celulares: [ana, beto] } = await partida('na-lata', 3);
+  assert.match((await beto.pedir('comandar', { comando: 'pular' })).erro, /Só o anfitrião/);
+  assert.match((await tv.pedir('jogador:agir', { acao: 'responder' })).erro, /não está nesta sala/);
+  assert.match((await ana.pedir('jogador:agir', { acao: 'votar' })).erro, /Não dá para fazer isso agora/);
+  assert.equal((await ana.pedir('comandar', { comando: 'pausar' })).ok, true);
+  await beto.esperar((e) => e.pausado);
+});
+
 test('cair e voltar no meio da partida não perde nada', { timeout: 10_000 }, async () => {
-  const { tv, codigo, celulares: [ana] } = await partida(3);
-  const primeira = ana.estado.pergunta;
-  await ana.pedir('jogador:responder', { duelo: primeira.id, texto: 'respondi antes de cair' });
-  await ana.esperar((e) => e.pergunta?.id !== primeira.id);
-  const segunda = ana.estado.pergunta;
+  const { tv, codigo, celulares: [ana] } = await partida('na-lata', 3);
+  const primeira = ana.estado.modo.pergunta;
+  await ana.pedir('jogador:agir', { acao: 'responder', duelo: primeira.id, texto: 'respondi antes de cair' });
+  await ana.esperar((e) => e.modo.pergunta?.id !== primeira.id);
+  const segunda = ana.estado.modo.pergunta;
   ana.close();
   await tv.esperar((e) => e.pessoas.some((p) => !p.conectado));
 
@@ -140,44 +141,36 @@ test('cair e voltar no meio da partida não perde nada', { timeout: 10_000 }, as
   assert.equal((await volta.pedir('jogador:voltar', { codigo, token: ana.token })).ok, true);
   await volta.esperar(() => true);
   assert.equal(volta.estado.eu.apelido, 'Pessoa 0');
-  assert.deepEqual(volta.estado.pergunta, segunda);
+  assert.deepEqual(volta.estado.modo.pergunta, segunda);
   const { pessoas } = await tv.esperar((e) => e.pessoas.every((p) => p.conectado));
   assert.equal(pessoas.length, 3);
 });
 
-test('controles da TV: pausar, continuar, pular e expulsar', { timeout: 10_000 }, async () => {
-  const { tv, codigo, celulares } = await partida(4);
-  const [ana] = celulares;
+test('um desenho grande vai do celular ao vizinho e à TV', { timeout: 10_000 }, async () => {
+  const { tv, celulares } = await partida('telefone', 3);
+  const pular = () => tv.pedir('comandar', { comando: 'pular', passo: tv.estado.passo });
+  await pular();
+  await Promise.all(celulares.map((c) => c.esperar((e) => e.fase === 'DESENHAR')));
+  const tracos = Array.from({ length: 100 }, () => [3, 2, ...Array.from({ length: 116 }, () => 1000)]);
+  for (const c of celulares) assert.equal((await c.pedir('jogador:agir', { acao: 'desenhar', tracos })).ok, true);
+  const { modo } = await celulares[0].esperar((e) => e.fase === 'DESCREVER');
+  assert.deepEqual((await celulares[0].pedir('desenho', { chave: modo.desenho })).tracos, tracos);
+  assert.equal((await tv.pedir('desenho', { chave: modo.desenho })).ok, false);
+  assert.equal(JSON.stringify(celulares[0].estado).includes('tracos'), false);
+});
 
-  await tv.pedir('tv:pausar');
-  await ana.esperar((e) => e.pausado);
-  const parado = ana.estado.restante;
-  const recusa = await ana.pedir('jogador:responder', { duelo: ana.estado.pergunta.id, texto: 'oi' });
-  assert.match(recusa.erro, /em pausa/);
-  await tv.pedir('tv:continuar');
-  await ana.esperar((e) => !e.pausado);
-  assert.ok(Math.abs(ana.estado.restante - parado) < 100);
+test('reação aparece na TV e expulsão chega ao celular', { timeout: 10_000 }, async () => {
+  const { tv, codigo, celulares } = await partida('sua-cara', 4);
+  const subiu = once(tv, 'reacao');
+  assert.equal((await celulares[1].pedir('jogador:reagir', { qual: 2 })).ok, true);
+  assert.deepEqual((await subiu)[0], { qual: 2 });
 
   const alvo = tv.estado.pessoas.find((p) => p.apelido === 'Pessoa 3');
   const avisado = once(celulares[3], 'expulso');
-  assert.equal((await tv.pedir('tv:expulsar', { id: alvo.id })).ok, true);
+  assert.equal((await tv.pedir('comandar', { comando: 'expulsar', id: alvo.id })).ok, true);
   await avisado;
   await tv.esperar((e) => e.pessoas.length === 3);
   assert.match((await celulares[3].pedir('jogador:voltar', { codigo, token: celulares[3].token })).erro, /Entre de novo/);
-  assert.equal((await tv.pedir('tv:expulsar', { id: alvo.id })).ok, false);
-  assert.equal((await tv.pedir('tv:expulsar', null)).ok, false);
-
-  // Ninguém respondeu: pular leva direto ao placar.
-  await tv.pedir('tv:pular', { passo: tv.estado.passo });
-  await tv.esperar((e) => e.fase === 'PLACAR');
-  for (const comando of ['tv:pausar', 'tv:pular', 'tv:expulsar', 'tv:denovo']) {
-    assert.match((await ana.pedir(comando, { id: alvo.id })).erro, /Só a TV/);
-  }
-  while (tv.estado.fase !== 'PODIO') {
-    const { passo } = tv.estado;
-    await tv.pedir('tv:pular', { passo });
-    await tv.esperar((e) => e.passo !== passo);
-  }
-  assert.equal((await tv.pedir('tv:denovo')).ok, true);
-  await tv.esperar((e) => e.fase === 'LOBBY');
+  assert.equal((await tv.pedir('comandar', { comando: 'expulsar', id: alvo.id })).ok, false);
+  assert.equal((await tv.pedir('comandar', { comando: 'expulsar' })).ok, false);
 });

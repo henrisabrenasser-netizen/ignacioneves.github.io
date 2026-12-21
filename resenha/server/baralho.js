@@ -1,18 +1,18 @@
-// Prompts como um baralho: só repete depois que todos do tipo já saíram.
+// Um monte de cartas por tipo de conteúdo. Uma carta só repete depois que todas saíram.
 import { randomInt } from 'node:crypto';
 
 export class Baralho {
-  #cartas;
-  #restantes = { normal: [], final: [] };
+  #montes;
+  #restantes = {};
 
-  constructor({ normais, finais }) {
-    this.#cartas = { normal: normais, final: finais };
+  /** @param montes por exemplo { normais: [...], finais: [...] } */
+  constructor(montes) {
+    this.#montes = montes;
   }
 
-  /** @param tipo 'normal' ou 'final' */
-  sortear(tipo) {
-    if (this.#restantes[tipo].length === 0) this.#restantes[tipo] = [...this.#cartas[tipo]];
-    const monte = this.#restantes[tipo];
-    return monte.splice(randomInt(monte.length), 1)[0];
+  sortear(monte) {
+    if (!this.#restantes[monte]?.length) this.#restantes[monte] = [...this.#montes[monte]];
+    const cartas = this.#restantes[monte];
+    return cartas.splice(randomInt(cartas.length), 1)[0];
   }
 }

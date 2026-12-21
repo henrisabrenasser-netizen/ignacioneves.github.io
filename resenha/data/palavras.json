@@ -1,0 +1,18 @@
+{
+  "Comida de festa": ["Coxinha", "Brigadeiro", "Bolo", "Cachorro-quente", "Beijinho", "Pipoca", "Empadinha", "Gelatina", "Pão de queijo", "Churrasco", "Refrigerante", "Torta salgada"],
+  "Lugar da cidade": ["Padaria", "Farmácia", "Cemitério", "Rodoviária", "Academia", "Cartório", "Shopping", "Praça", "Hospital", "Posto de gasolina", "Igreja", "Delegacia"],
+  "Coisa de cozinha": ["Air fryer", "Panela de pressão", "Escorredor", "Geladeira", "Rolo de massa", "Liquidificador", "Pano de prato", "Abridor de lata", "Fogão", "Garrafa térmica", "Ralador", "Micro-ondas"],
+  "Bicho": ["Capivara", "Pombo", "Galinha", "Tubarão", "Tamanduá", "Gato", "Jacaré", "Papagaio", "Lagartixa", "Girafa", "Barata", "Cachorro"],
+  "Profissão": ["Dentista", "Motoboy", "Professor", "Palhaço", "Encanador", "Piloto de avião", "Cabeleireiro", "Padre", "Goleiro", "Vendedor", "Advogado", "Coveiro"],
+  "Coisa de viagem": ["Mala", "Passaporte", "Protetor solar", "Hotel", "Avião", "Mapa", "Chinelo", "Pedágio", "Barraca", "Câmera", "Travesseiro de pescoço", "Mochila"],
+  "Festa e data": ["Carnaval", "Natal", "Casamento", "Réveillon", "Festa junina", "Velório", "Formatura", "Páscoa", "Chá de bebê", "Dia das Mães", "Aniversário", "Halloween"],
+  "Coisa de banheiro": ["Papel higiênico", "Chuveiro", "Escova de dente", "Espelho", "Xampu", "Toalha", "Privada", "Desodorante", "Sabonete", "Rodo", "Fio dental", "Balança"],
+  "Esporte": ["Futebol", "Vôlei", "Natação", "Boxe", "Surfe", "Sinuca", "Xadrez", "Skate", "Judô", "Tênis", "Corrida", "Ginástica"],
+  "Coisa da internet": ["Meme", "Senha", "Selfie", "Figurinha", "Live", "Fake news", "Wi-Fi", "Podcast", "Grupo da família", "Emoji", "Aplicativo de namoro", "Golpe do Pix"],
+  "Comida do dia a dia": ["Feijão", "Miojo", "Ovo frito", "Pizza", "Strogonoff", "Tapioca", "Farofa", "Lasanha", "Pastel", "Salada", "Cuscuz", "Hambúrguer"],
+  "Coisa de escola": ["Mochila de rodinha", "Recreio", "Prova", "Cola", "Uniforme", "Lousa", "Boletim", "Merenda", "Lapiseira", "Diretoria", "Trabalho em grupo", "Excursão"],
+  "Transporte": ["Bicicleta", "Metrô", "Helicóptero", "Fusca", "Ônibus", "Caminhão", "Barco", "Patinete", "Carroça", "Foguete", "Trem", "Moto"],
+  "Personagem": ["Saci", "Papai Noel", "Batman", "Drácula", "Chapolin", "Cinderela", "Mickey", "Sherlock Holmes", "Homem-Aranha", "Curupira", "Pinóquio", "Frankenstein"],
+  "Coisa da casa": ["Sofá", "Controle remoto", "Vassoura", "Ventilador", "Campainha", "Tapete", "Interruptor", "Cortina", "Varal", "Guarda-roupa", "Tomada", "Rede"],
+  "Coisa de praia": ["Guarda-sol", "Milho cozido", "Biquíni", "Castelo de areia", "Salva-vidas", "Água-viva", "Canga", "Onda", "Queijo coalho", "Prancha", "Cooler", "Caipirinha"]
+}

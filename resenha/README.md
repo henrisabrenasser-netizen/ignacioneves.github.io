@@ -1,6 +1,14 @@
 # Resenha
 
-Jogo de festa para 3 a 12 pessoas. A TV mostra a partida e cada um joga pelo navegador do celular, sem instalar nada. Quem passar de 12 entra como plateia e só vota.
+Cinco jogos de festa para 3 a 12 pessoas. A TV mostra a partida e cada um joga pelo navegador do celular, sem instalar nada. Quem passar de 12 entra como plateia: não joga, mas vota e reage.
+
+| Jogo | Como é | Pessoas | Tempo |
+| --- | --- | --- | --- |
+| **Na Lata** | Responda besteira e vença no voto | 3 a 12 | uns 12 min |
+| **Caô** | Invente uma mentira e ache a verdade no meio das outras | 3 a 12 | uns 8 min |
+| **Infiltrado** | Todos sabem a palavra secreta, menos quem está fingindo | 4 a 12 | uns 10 min |
+| **É a Sua Cara** | "Quem daqui...?" e todo mundo aponta | 3 a 12 | uns 4 min |
+| **Telefone Rabiscado** | Telefone sem fio que alterna frase e desenho | 3 a 12 | uns 10 min |
 
 ## Como jogar na noite
 
@@ -24,35 +32,35 @@ Jogo de festa para 3 a 12 pessoas. A TV mostra a partida e cada um joga pelo nav
    ```
 
 3. Se o Windows perguntar sobre o firewall, marque **Redes privadas** e permita.
-4. Abra `http://localhost:3000` no navegador do PC e clique em **Tela cheia**.
-5. Cada pessoa aponta a câmera do celular para o QR e escolhe um apelido.
-6. Com todo mundo na lista, clique em **Começar**.
+4. Abra `http://localhost:3000` no navegador do PC e clique em **Tela cheia**. Esse clique também liga o som.
+5. Cada pessoa aponta a câmera do celular para o QR, escolhe um apelido e monta uma cara.
+6. Escolha o jogo e comece, pela TV ou pelo celular de quem entrou primeiro.
 
-Deixe o terminal aberto a noite toda. Fechar o terminal encerra a sala, e os prompts que já saíram podem se repetir. Para outra partida, clique em **Jogar de novo** no pódio.
+Deixe o terminal aberto a noite toda. Fechar o terminal encerra a sala, e as perguntas que já saíram podem se repetir. No fim de cada jogo dá para repetir ou escolher outro, com as mesmas pessoas. Quem vence ganha uma coroa ao lado do nome.
 
-### Como funciona a partida
+### Quem manda na partida
 
-| Parte | O que acontece |
-| --- | --- |
-| Rodada 1 | Cada um responde 2 perguntas em 90 segundos. Depois as respostas se enfrentam em duelos, e todos votam menos os dois autores. |
-| Rodada 2 | Igual, valendo o dobro. |
-| Final | Todos respondem a mesma pergunta, e cada um distribui 3 votos. |
-
-- **Duelo:** 1000 pontos divididos conforme os votos.
-- **Unanimidade** com pelo menos 3 votos: mais 500 (1000 na rodada 2).
-- **Adversário não respondeu:** 500 pontos fixos, sem votação.
-- **Final:** 500 pontos por voto.
-
-### Controles do anfitrião
-
-Mexa o mouse na TV para os botões aparecerem.
+A primeira pessoa que entrou comanda pelo celular, no botão **Menu**. Se ela ficar 20 segundos sem conexão, a próxima da fila assume até ela voltar. Os mesmos botões ficam na TV: mexa o mouse para aparecerem.
 
 | Botão | Para que serve |
 | --- | --- |
-| Pausar | Para o relógio. Ninguém responde nem vota até você continuar. |
-| Pular | Encerra a fase na hora, valendo o que já foi enviado. |
-| Jogadores | Mostra quem está sem conexão e permite expulsar. Expulse quem foi embora, senão o jogo espera essa pessoa até o fim do tempo. |
-| Som | Liga e desliga os efeitos. |
+| Pausar | Para o relógio. Ninguém joga até alguém continuar. Na TV, a barra de espaço faz o mesmo. |
+| Pular | Encerra a parte atual na hora, valendo o que já foi enviado. Na TV, a seta para a direita faz o mesmo. |
+| Escolher outro jogo | Larga a partida e volta ao menu. |
+| Ajustes (só na TV) | Liga e desliga efeitos, música e narrador, e mostra quem está na sala. |
+| Expulsar | Tira alguém da sala. No celular fica em **Menu**; na TV, em **Ajustes**. |
+
+Se alguém ficar sem conexão, o jogo não trava: quando só faltar essa pessoa, o relógio cai para 12 segundos.
+
+### Pontos
+
+| Jogo | Quanto vale |
+| --- | --- |
+| Na Lata | 1000 por disputa, divididos conforme os votos. A rodada 2 é em grupo e vale o dobro. Unanimidade com 3 votos ou mais dá 500 a mais. Na final, 500 por voto. |
+| Caô | 1000 por achar a verdade e 500 por pessoa que cair no seu caô. O último fato vale o dobro. |
+| Infiltrado | 500 por infiltrado acusado, 1500 para quem escapar, 750 para quem for pego e acertar a palavra. |
+| É a Sua Cara | 500 para quem apontar a mesma pessoa que a maioria, 250 para quem foi apontado. A última vale o dobro. |
+| Telefone Rabiscado | 100 por curtida nas suas páginas. |
 
 ## Se der problema
 
@@ -65,11 +73,13 @@ Mexa o mouse na TV para os botões aparecerem.
 
 **O celular bloqueou, recarregou ou caiu.** É só abrir a página de novo: a pessoa volta com os mesmos pontos.
 
-**A pessoa trocou de celular ou de navegador.** Expulse o apelido antigo em **Jogadores** e entre de novo. No meio da partida, ela fica na plateia até a próxima.
+**A pessoa trocou de celular ou de navegador.** Expulse o apelido antigo e entre de novo. No meio da partida, ela fica na plateia até a próxima.
 
 **"A porta 3000 já está em uso."** O jogo já está aberto em outro terminal. Feche o outro.
 
-**Sem som.** O navegador só libera o som depois de um clique na página. Confira também se o áudio do PC está saindo pela TV.
+**Sem som.** O navegador só libera o som depois de um clique na página. Confira também em **Ajustes** e veja se o áudio do PC está saindo pela TV.
+
+**O narrador não fala.** Ele usa a voz em português do próprio PC. Se **Ajustes** disser que não há voz, instale o pacote de voz em português no sistema ou abra o jogo no Chrome ou no Edge.
 
 ## Plano B: jogar pela internet
 
@@ -118,17 +128,23 @@ Quem tiver o endereço e o código consegue entrar na sala, então não poste os
 
 ## Antes da festa
 
-- [ ] `npm run bots -- 11` termina com "Partida completa sem erros"
+- [ ] `npm run bots -- 11` termina com "Tudo certo, nenhum erro"
 - [ ] Teste com 2 ou 3 celulares de verdade, Android e iPhone
 - [ ] PC ligado na TV, na tomada e sem suspender
 - [ ] Plano B testado
 
 ## Testar sem os amigos
 
-Uma partida inteira e acelerada, sem abrir nada (uns 20 segundos):
+Os cinco jogos inteiros e acelerados, sem abrir nada (cerca de um minuto):
 
 ```bash
 npm run bots -- 11
+```
+
+Só um deles (`na-lata`, `cao`, `infiltrado`, `sua-cara` ou `telefone`):
+
+```bash
+npm run bots -- 11 cao
 ```
 
 Para ver na TV ou jogar junto, deixe o jogo aberto, troque `ABCD` pelo código da sala e rode em outro terminal:
@@ -145,4 +161,12 @@ npm test
 
 ## Mudar as perguntas
 
-Edite `data/prompts.json` e abra o jogo de novo. `normais` são as dos duelos e `finais` as da última rodada. Onde estiver `{jogador}`, entra o apelido de alguém da sala. O `npm test` avisa se algo ficou repetido ou comprido demais.
+Edite os arquivos de `data/` e abra o jogo de novo. O `npm test` avisa se algo ficou repetido ou comprido demais.
+
+| Arquivo | O que tem |
+| --- | --- |
+| `prompts.json` | Perguntas do Na Lata: `normais` e `finais`. Onde estiver `{jogador}`, entra o apelido de alguém da sala. |
+| `fatos.json` | Fatos do Caô. `____` marca o pedaço que falta; `verdade` é a resposta, `iscas` são mentiras prontas e `fonte` aparece na revelação. |
+| `palavras.json` | Categorias e palavras do Infiltrado. |
+| `quem.json` | Perguntas do É a Sua Cara. |
+| `frases.json` | Sugestões para começar o Telefone Rabiscado. |

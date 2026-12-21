@@ -1,29 +1,26 @@
 // Jogadores de mentira, para testar sem precisar chamar os amigos.
 //
-//   npm run bots -- 11          abre um servidor próprio e joga uma partida inteira, acelerada
-//   npm run bots -- 10 ABCD     coloca 10 bots na sala ABCD do servidor já aberto,
+//   npm run bots -- 11          abre um servidor próprio e joga os cinco jogos, acelerados
+//   npm run bots -- 11 cao      a mesma coisa, só com um jogo
+//   npm run bots -- 10 BCDF     coloca 10 bots na sala BCDF do servidor já aberto,
 //                               no ritmo normal, para você jogar junto ou só assistir
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { io } from 'socket.io-client';
+import { JOGOS, jogoPorId } from '../public/js/catalogo.js';
+import { decidir } from './cerebro.js';
 
 const NOMES = ['Ana', 'Beto', 'Carla', 'Duda', 'Edu', 'Fabi', 'Guga', 'Helô', 'Igor', 'Jú', 'Kaká', 'Lia'];
-const RESPOSTAS = [
-  'meu primo que vende curso de day trade', 'é culpa da lua em gêmeos', 'pergunta pro síndico',
-  'dois reais ou um presente misterioso', 'um miojo com ketchup', 'a tia do zap avisou',
-  'foi o estagiário', 'chinelo virado', 'boleto vencido', 'o pão de alho que caiu no chão',
-  'áudio de 9 minutos em velocidade 0,5', 'nada que um café não resolva',
-];
+const MAX_JOGADORES = 12;
 
 const total = Number(process.argv[2] ?? 11);
-const codigoInformado = process.argv[3]?.toUpperCase();
-if (!Number.isInteger(total) || total < 1 || total > 40) {
-  console.error('Uso: npm run bots -- QUANTIDADE [CÓDIGO DA SALA]');
+const alvo = process.argv[3];
+if (!Number.isInteger(total) || total < 1 || total > 40 || (alvo && !jogoPorId(alvo) && !/^[a-z]{4}$/i.test(alvo))) {
+  console.error(`Uso: npm run bots -- QUANTIDADE [CÓDIGO DA SALA ou JOGO]\nJogos: ${JOGOS.map(({ id }) => id).join(', ')}`);
   process.exit(1);
 }
 
-const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)];
 const esperar = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 const problemas = [];
 const velocidade = Number(process.env.VELOCIDADE) || 20;
@@ -39,42 +36,38 @@ async function ligar(base) {
   return socket;
 }
 
-/** Envia uma ação. Recusa por ter chegado depois do fim da fase é normal; o resto é problema. */
+/** Envia um pedido. Recusa por ter chegado depois do fim da fase é normal; o resto é problema. */
 async function pedir(socket, evento, dados) {
   const resposta = await socket.timeout(5000).emitWithAck(evento, dados);
-  if (!resposta.ok && !/agora|já acabou|em pausa/.test(resposta.erro)) {
-    problemas.push(`${evento}: ${resposta.erro}`);
+  if (!resposta.ok && !/agora|já acabou|já passou|em pausa|É a verdade/i.test(resposta.erro)) {
+    problemas.push(`${evento} ${dados.acao ?? ''}: ${resposta.erro}`);
   }
   return resposta;
 }
 
-/** Um bot que responde e vota, demorando até `demora` milissegundos em cada ação. */
+/** Um bot joga o que `decidir` mandar, demorando até `demora` milissegundos em cada ação. */
 async function criarBot(base, codigo, apelido, demora) {
   const socket = await ligar(base);
-  let feito = null; // para agir uma vez só em cada pergunta ou votação
+  let estado = null;
+  let pensando = false;
 
-  socket.on('estado', async ({ fase, partida, pausado, pergunta, duelo, final, eu }) => {
-    const tarefa = {
-      RESPONDER: () => pergunta && [pergunta.id, 'jogador:responder',
-        { duelo: pergunta.id, texto: sortear(RESPOSTAS) }],
-      DUELO_VOTO: () => !duelo.souAutor && duelo.meuVoto === null && [duelo.id, 'jogador:votar',
-        { duelo: duelo.id, opcao: sortear([0, 1]) }],
-      FINAL_RESPONDER: () => !eu.plateia && !final.respondi && ['final', 'jogador:responderFinal',
-        { texto: sortear(RESPOSTAS) }],
-      FINAL_VOTO: () => {
-        if (final.votei || !final.podeVotar) return null;
-        const opcoes = final.respostas.flatMap((r, i) => (r.minha ? [] : [i]));
-        return ['voto final', 'jogador:votarFinal', { escolhas: [1, 2, 3].map(() => sortear(opcoes)) }];
-      },
-    }[fase]?.();
-    if (!tarefa || pausado) return;
-    const [nome, evento, dados] = tarefa;
-    const chave = `${partida} ${fase} ${nome}`;
-    if (feito === chave) return;
-    feito = chave;
-    await esperar(Math.random() * demora);
-    const resposta = await pedir(socket, evento, dados);
-    if (!resposta.ok && feito === chave) feito = null; // tenta de novo no próximo estado
+  async function jogar() {
+    if (pensando) return;
+    pensando = true;
+    while (socket.connected && estado && decidir(estado)) {
+      await esperar((0.2 + Math.random() * 0.8) * demora);
+      const jogada = decidir(estado); // a fase pode ter mudado enquanto pensava
+      if (!jogada) break;
+      const { acao, ...dados } = jogada;
+      const vista = estado;
+      await pedir(socket, 'jogador:agir', { acao, ...dados });
+      if (vista === estado) await esperar(30); // ainda não chegou o estado novo
+    }
+    pensando = false;
+  }
+  socket.on('estado', (novo) => {
+    estado = novo;
+    jogar();
   });
   socket.on('expulso', () => socket.close());
 
@@ -90,20 +83,21 @@ async function criarBot(base, codigo, apelido, demora) {
   }
 }
 
-function criarBots(base, codigo, demora) {
-  return Promise.all(Array.from({ length: total }, (_, i) => (
-    criarBot(base, codigo, i < NOMES.length ? NOMES[i] : `Bot ${i + 1}`, demora))));
+async function criarBots(base, codigo, demora) {
+  for (let i = 0; i < total; i += 1) {
+    await criarBot(base, codigo, NOMES[i] ?? `Bot ${i + 1}`, demora);
+  }
 }
 
 /** Bots numa sala que já existe: ficam jogando até você fechar com Ctrl+C. */
-async function visitar() {
+async function visitar(codigo) {
   const base = process.env.URL_JOGO ?? `http://localhost:${process.env.PORT ?? 3000}`;
-  await criarBots(base, codigoInformado, 6000);
-  console.log(`${total} bots na sala ${codigoInformado}. Comece a partida pela TV. Ctrl+C tira os bots.`);
+  await criarBots(base, codigo, 8000 / (Number(process.env.VELOCIDADE) || 1));
+  console.log(`${total} bots na sala ${codigo}. Escolha um jogo e comece pela TV. Ctrl+C tira os bots.`);
 }
 
-/** Partida inteira com servidor e TV próprios. Termina com erro se algo sair do esperado. */
-async function partidaSozinha() {
+/** Partidas inteiras com servidor e TV próprios. Termina com erro se algo sair do esperado. */
+async function partidasSozinhas(jogos) {
   const servidor = spawn(process.execPath, [fileURLToPath(new URL('../server/index.js', import.meta.url))], {
     env: { ...process.env, PORT: '0', VELOCIDADE: String(velocidade) },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -115,56 +109,53 @@ async function partidaSozinha() {
   const [base] = String(saida).match(/http:\/\/localhost:\d+/);
 
   const tv = await ligar(base);
-  const inicio = Date.now();
-  const contagem = { duelos: 0, wo: 0 };
-  let ultimo = '';
-  const fim = new Promise((resolver) => {
-    tv.on('estado', (estado) => {
-      const { fase, rodada, duelo } = estado;
-      const agora = `${fase} ${rodada} ${duelo?.numero ?? ''}`;
-      if (agora === ultimo) return;
-      ultimo = agora;
-      if (fase === 'DUELO_VOTO' && duelo.resultado) problemas.push('a autoria vazou antes do voto');
-      if (fase === 'DUELO_RESULTADO') {
-        contagem.duelos += 1;
-        if (duelo.resultado.wo) contagem.wo += 1;
-      } else if (fase !== 'DUELO_VOTO') {
-        console.log(`${((Date.now() - inicio) / 1000).toFixed(1).padStart(5)} s  ${fase}${/RESPONDER|PLACAR/.test(fase) && !/FINAL/.test(fase) ? ` (rodada ${rodada})` : ''}`);
-      }
-      if (fase === 'PODIO') resolver(estado);
-    });
-  });
-
   const { codigo } = await pedir(tv, 'tv:abrir', {});
   await criarBots(base, codigo, 150);
   console.log(`${total} bots na sala ${codigo}`);
-  const comeco = await pedir(tv, 'tv:comecar', {});
-  if (!comeco.ok) {
-    console.error(comeco.erro);
-    process.exit(1);
+  const jogadores = Math.min(total, MAX_JOGADORES);
+
+  let jogou = false;
+  for (const { id, nome, minimo } of jogos) {
+    if (total < minimo) {
+      console.log(`\n${nome}: precisa de ${minimo} pessoas, pulei.`);
+      continue;
+    }
+    const inicio = Date.now();
+    const fases = new Map(); // fase -> quantas vezes apareceu
+    let passo = null;
+    const fim = new Promise((resolver) => {
+      tv.on('estado', (estado) => {
+        if (estado.jogo !== id || estado.passo === passo || estado.fase === 'LOBBY') return;
+        passo = estado.passo;
+        fases.set(estado.fase, (fases.get(estado.fase) ?? 0) + 1);
+        if (estado.fase === 'PODIO') resolver(estado);
+      });
+    });
+    if (jogou) await pedir(tv, 'comandar', { comando: 'menu' });
+    jogou = true;
+    await pedir(tv, 'comandar', { comando: 'escolher', jogo: id });
+    await pedir(tv, 'comandar', { comando: 'comecar' });
+
+    const limite = Math.max(60_000, 30 * 60_000 / velocidade);
+    const travou = esperar(limite).then(() => { throw new Error(`${nome} travou em ${[...fases.keys()].at(-1)}`); });
+    const { placar, premios } = await Promise.race([fim, travou]);
+    tv.off('estado');
+
+    if (placar.length !== jogadores) problemas.push(`${nome}: ${placar.length} pessoas no placar em vez de ${jogadores}`);
+    if (!placar.some(({ pontos }) => pontos > 0)) problemas.push(`${nome}: ninguém pontuou`);
+    console.log(`\n${nome} (${((Date.now() - inicio) / 1000).toFixed(1)} s)`);
+    console.log(`  ${[...fases].map(([fase, vezes]) => (vezes > 1 ? `${fase} x${vezes}` : fase)).join(', ')}`);
+    console.log(`  ${placar.slice(0, 3).map(({ posicao, apelido, pontos }) => `${posicao}º ${apelido} ${pontos}`).join(', ')}`);
+    for (const { titulo, donos, motivo } of premios) console.log(`  ${titulo}: ${donos.map((d) => d.apelido).join(' e ')} (${motivo})`);
   }
 
-  const limite = Math.max(60_000, 30 * 60_000 / velocidade);
-  const travou = esperar(limite).then(() => { throw new Error(`a partida travou em ${ultimo}`); });
-  const { placar, final } = await Promise.race([fim, travou]);
-
-  const jogadores = Math.min(total, 12);
-  if (contagem.duelos !== jogadores * 2) problemas.push(`${contagem.duelos} duelos em vez de ${jogadores * 2}`);
-  if (contagem.wo > 0) problemas.push(`${contagem.wo} duelos sem adversário`);
-  if (placar.length !== jogadores) problemas.push(`${placar.length} pessoas no placar em vez de ${jogadores}`);
-  const votos = final.resultado.reduce((soma, r) => soma + r.votos, 0);
-  if (votos !== total * 3) problemas.push(`${votos} votos na final em vez de ${total * 3}`);
-
-  console.log('\nPódio');
-  for (const { posicao, apelido, pontos } of placar) {
-    console.log(`${String(posicao).padStart(2)}º  ${apelido.padEnd(12)} ${pontos}`);
-  }
   if (problemas.length > 0) {
-    console.error(`\nProblemas:\n- ${problemas.join('\n- ')}`);
+    console.error(`\nProblemas:\n- ${[...new Set(problemas)].join('\n- ')}`);
     process.exit(1);
   }
-  console.log(`\nPartida completa sem erros: ${contagem.duelos} duelos e a final.`);
+  console.log('\nTudo certo, nenhum erro.');
   process.exit(0);
 }
 
-await (codigoInformado ? visitar() : partidaSozinha());
+if (!alvo || jogoPorId(alvo)) await partidasSozinhas(alvo ? [jogoPorId(alvo)] : JOGOS);
+else await visitar(alvo.toUpperCase());

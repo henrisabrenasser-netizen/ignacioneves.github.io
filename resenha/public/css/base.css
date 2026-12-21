@@ -1,4 +1,5 @@
-/* Visual de lambe-lambe: cartazes de papel em degradê colados num muro. */
+/* Visual de lambe-lambe: cartazes de papel em degradê colados num muro com restos de
+   outros cartazes. As texturas de `img/` e os desenhos de `js/caras.js` são próprios. */
 @font-face { font-family: Cartaz; src: url('/fonts/cartaz.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: Texto; font-weight: 500; src: url('/fonts/texto-500.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: Texto; font-weight: 700; src: url('/fonts/texto-700.woff2') format('woff2'); font-display: swap; }
@@ -9,10 +10,23 @@
   --papel: #fff6dc;
   --tinta: #141414;
   --rosa: #ff5a92;
+  --vermelho: #c1123f;
+  --verde: #0c7a4b;
 
-  /* Os dois lados de um duelo têm a mesma cor na TV e no celular. */
-  --cartaz-a: linear-gradient(180deg, #ffd400 0 25%, #ff9a3d 62%, #ff5a92);
-  --cartaz-b: linear-gradient(180deg, #5fd4ff 0 20%, #8df0b4 60%, #fff04d);
+  /* Cada jogo tem o seu cartaz. */
+  --tema-na-lata: linear-gradient(180deg, #ffd400 0 25%, #ff9a3d 62%, #ff5a92);
+  --tema-cao: linear-gradient(180deg, #ff9ac0 0 18%, #ff5f86 62%, #ffb04d);
+  --tema-infiltrado: linear-gradient(180deg, #d5f57c 0 18%, #55cf95 66%, #2fb3ac);
+  --tema-sua-cara: linear-gradient(180deg, #8de1ff 0 20%, #5bb9ff 60%, #ffe44d);
+  --tema-telefone: linear-gradient(180deg, #fffaf0 0 40%, #f5e3b0);
+  --tema: var(--tema-na-lata);
+
+  /* Uma resposta tem a mesma cor na TV e no celular. */
+  --opcao-0: linear-gradient(180deg, #ffd400 0 25%, #ff9a3d 62%, #ff5a92);
+  --opcao-1: linear-gradient(180deg, #5fd4ff 0 20%, #8df0b4 60%, #fff04d);
+  --opcao-2: linear-gradient(180deg, #ff9ac0 0 20%, #ff6f8f 62%, #ffb95e);
+  --opcao-3: linear-gradient(180deg, #d9f98a 0 20%, #63d6a0 72%, #3fc0c4);
+  --opcao-4: linear-gradient(180deg, #fffaf0 0 40%, #f5dfa0);
 
   --cor-0: #ff7b7b; --cor-1: #ffa94d; --cor-2: #ffd43b; --cor-3: #c0eb75;
   --cor-4: #69db7c; --cor-5: #63e6be; --cor-6: #66d9e8; --cor-7: #74c0fc;
@@ -20,7 +34,16 @@
 
   --fonte-cartaz: Cartaz, 'Arial Narrow', Impact, sans-serif;
   --fonte-texto: Texto, system-ui, sans-serif;
+
+  /* Bordas de papel cortado à mão. */
+  --corte-a: polygon(0 0.25rem, 8% 0, 19% 0.2rem, 33% 0.05rem, 47% 0.22rem, 61% 0, 74% 0.18rem, 88% 0.04rem, 100% 0.2rem, calc(100% - 0.15rem) 22%, 100% 41%, calc(100% - 0.2rem) 63%, 100% 82%, calc(100% - 0.1rem) 100%, 84% calc(100% - 0.2rem), 70% 100%, 52% calc(100% - 0.15rem), 38% 100%, 21% calc(100% - 0.25rem), 9% 100%, 0 calc(100% - 0.1rem), 0.18rem 76%, 0 55%, 0.2rem 34%, 0 15%);
+  --corte-b: polygon(0.15rem 0, 14% 0.2rem, 29% 0, 42% 0.15rem, 58% 0.04rem, 71% 0.24rem, 86% 0, 100% 0.12rem, 100% 18%, calc(100% - 0.22rem) 36%, 100% 57%, calc(100% - 0.1rem) 79%, 100% calc(100% - 0.2rem), 90% 100%, 76% calc(100% - 0.18rem), 60% 100%, 45% calc(100% - 0.08rem), 30% calc(100% - 0.22rem), 15% 100%, 0 calc(100% - 0.15rem), 0 83%, 0.2rem 61%, 0 40%, 0.12rem 20%);
 }
+.tema-na-lata, [data-jogo='na-lata'] { --tema: var(--tema-na-lata); }
+.tema-cao, [data-jogo='cao'] { --tema: var(--tema-cao); }
+.tema-infiltrado, [data-jogo='infiltrado'] { --tema: var(--tema-infiltrado); }
+.tema-sua-cara, [data-jogo='sua-cara'] { --tema: var(--tema-sua-cara); }
+.tema-telefone, [data-jogo='telefone'] { --tema: var(--tema-telefone); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -42,6 +65,20 @@ button { font: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 0.2rem solid var(--papel); outline-offset: 0.2rem; }
 
+/* Papel colado: cor em --fundo, textura por cima, borda irregular e sombra no muro. */
+.folha { position: relative; isolation: isolate; background: none; color: var(--tinta); }
+.folha::before, .folha::after { content: ''; position: absolute; inset: 0; clip-path: var(--corte, var(--corte-a)); }
+.folha::before { z-index: -1; background: url('/img/papel.webp') center / max(60rem, 100%), var(--fundo, linear-gradient(var(--papel), var(--papel))); background-blend-mode: multiply; }
+.folha::after { z-index: -2; background: rgb(0 0 0 / 0.42); translate: 0.3rem 0.45rem; }
+.folha:nth-child(even) { --corte: var(--corte-b); }
+
+.opcao-0 { --fundo: var(--opcao-0); }
+.opcao-1 { --fundo: var(--opcao-1); }
+.opcao-2 { --fundo: var(--opcao-2); }
+.opcao-3 { --fundo: var(--opcao-3); }
+.opcao-4 { --fundo: var(--opcao-4); }
+.maiuscula { text-transform: uppercase; }
+
 #aviso:not(:empty) {
   position: fixed;
   inset: 0 0 auto;
@@ -58,37 +95,47 @@ button:disabled { cursor: default; }
   inset: 0;
   z-index: 5;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 1.5rem;
   background: rgb(9 43 42 / 0.9);
-  font-family: var(--fonte-cartaz);
 }
-#pausa p { padding: 0.1em 0.5em; background: var(--cartaz-a); color: var(--tinta); transform: rotate(-3deg); }
+#pausa > p { padding: 0.1em 0.5em; background: var(--tema); color: var(--tinta); font-family: var(--fonte-cartaz); transform: rotate(-3deg); }
 
-.papel {
-  background: var(--papel);
-  color: var(--tinta);
-}
-
-/* O nome do jogo: cada letra é um cartaz. */
+/* O nome do pacote: cada letra é um cartaz. */
 .letreiro { display: flex; justify-content: center; font-family: var(--fonte-cartaz); line-height: 1.05; text-transform: uppercase; }
-.letreiro span { padding: 0.02em 0.09em 0; background: var(--cartaz-a); color: var(--tinta); }
-.letreiro span:nth-child(even) { background: var(--cartaz-b); }
+.letreiro span { --fundo: var(--opcao-0); padding: 0.02em 0.09em 0; }
+.letreiro span:nth-child(3n + 2) { --fundo: var(--opcao-1); }
+.letreiro span:nth-child(3n) { --fundo: var(--opcao-2); }
 .letreiro span:nth-child(3n + 1) { transform: rotate(-3deg); }
 .letreiro span:nth-child(3n + 2) { transform: translateY(0.05em) rotate(2deg); }
 .letreiro span:nth-child(3n) { transform: translateY(-0.04em) rotate(-1deg); }
 
-/* Etiqueta com o apelido, sempre na cor da pessoa. */
+/* Caras e etiquetas, sempre na cor da pessoa. */
+.rosto { display: block; width: 100%; overflow: visible; }
+.carinha { display: inline-block; flex: none; width: 1.6em; }
 .pessoa {
-  display: inline-block;
-  padding: 0.05em 0.4em 0.1em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  min-width: 0;
+  padding: 0.05em 0.45em 0.1em 0;
   background: var(--cor);
   color: var(--tinta);
   font-family: var(--fonte-cartaz);
   line-height: 1.15;
   white-space: nowrap;
 }
+.pessoa .rosto { flex: none; width: 1.5em; margin: -0.28em 0 -0.18em -0.2em; }
+.pessoa .nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ausente { opacity: 0.45; }
+.coroa { width: 1.2em; }
+.simbolo { display: block; }
 
-.topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+/* Pedaço que falta numa frase do Caô. */
+.lacuna { display: inline-block; min-width: 3.2em; height: 0.8em; margin: 0 0.1em; vertical-align: -0.06em; background: repeating-linear-gradient(-55deg, var(--tinta) 0 0.12em, transparent 0.12em 0.3em); box-shadow: inset 0 0 0 0.07em var(--tinta); }
+.lacuna.cheia { min-width: 0; height: auto; padding: 0 0.15em; background: #ffd400; vertical-align: baseline; }
+
 .relogio {
   --fracao: 1;
   display: grid;
@@ -115,6 +162,8 @@ button:disabled { cursor: default; }
   to { opacity: 1; transform: rotate(var(--giro, 0deg)); }
 }
 @keyframes surgir { from { opacity: 0; transform: translateY(0.6em); } }
+@keyframes balancar { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-0.06em); } }
+@keyframes pular { 0% { transform: scale(0.6); } 45% { transform: translateY(-0.5em) scale(1.15); } 100% { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition: none !important; }

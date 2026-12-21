@@ -1,17 +1,16 @@
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import QRCode from 'qrcode';
 import { Server } from 'socket.io';
 import { Baralho } from './baralho.js';
+import { carregarMontes } from './conteudo.js';
 import { enderecoPublico, ipsLocais } from './endereco.js';
-import { ErroDeJogo, TEMPOS } from './jogo.js';
+import { ErroDeJogo } from './jogo.js';
 import { Salas } from './sala.js';
 
 const PORTA = Number(process.env.PORT ?? 3000);
 // VELOCIDADE=20 faz tudo durar 20 vezes menos. Serve para testes.
 const VELOCIDADE = Number(process.env.VELOCIDADE) || 1;
-const PROMPTS = JSON.parse(readFileSync(new URL('../data/prompts.json', import.meta.url), 'utf8'));
 const PUBLICO = fileURLToPath(new URL('../public', import.meta.url));
 
 // --- Páginas ---
@@ -42,14 +41,11 @@ const servidor = app.listen(PORTA, (erro) => {
 // --- Partida ---
 
 const io = new Server(servidor, {
-  maxHttpBufferSize: 10_000, // ninguém precisa mandar mais que um apelido ou uma resposta
+  maxHttpBufferSize: 100_000, // o maior pedido é um desenho do Telefone Rabiscado
   pingInterval: 10_000,
   pingTimeout: 8_000,
 });
-const tempos = Object.fromEntries(
-  Object.entries(TEMPOS).map(([fase, duracao]) => [fase, duracao / VELOCIDADE]),
-);
-const salas = new Salas(new Baralho(PROMPTS), tempos);
+const salas = new Salas(new Baralho(carregarMontes()), VELOCIDADE);
 
 io.on('connection', (socket) => {
   let sala = null;
@@ -60,7 +56,8 @@ io.on('connection', (socket) => {
     socket.on(evento, async (dados, responder) => {
       const devolver = typeof responder === 'function' ? responder : () => {};
       try {
-        devolver({ ok: true, ...await acao(dados ?? {}) });
+        const pedido = dados !== null && typeof dados === 'object' ? dados : {};
+        devolver({ ok: true, ...await acao(pedido) });
       } catch (erro) {
         const conhecido = erro instanceof ErroDeJogo;
         if (!conhecido) console.error(`Erro em ${evento}:`, erro);
@@ -91,10 +88,10 @@ io.on('connection', (socket) => {
     };
   });
 
-  ao('jogador:entrar', ({ codigo, apelido }) => {
+  ao('jogador:entrar', ({ codigo, apelido, cara }) => {
     const destino = salas.achar(codigo);
     sairDaSala();
-    const entrada = destino.entrar(apelido, socket);
+    const entrada = destino.entrar(apelido, socket, cara);
     sala = destino;
     meuId = entrada.id;
     return { codigo: sala.codigo, token: entrada.token };
@@ -108,33 +105,29 @@ io.on('connection', (socket) => {
     return { codigo: sala.codigo };
   });
 
-  /** Ação que só a TV pode fazer. */
-  function aoComandar(evento, comando) {
-    ao(evento, (dados) => {
-      if (!sala || meuId) throw new ErroDeJogo('Só a TV pode fazer isso.');
-      comando(sala, dados);
-    });
-  }
-
   /** Ação de quem está jogando pelo celular. */
   function aoJogar(evento, acao) {
     ao(evento, (dados) => {
       if (!sala || !meuId) throw new ErroDeJogo('Você não está nesta sala.');
-      sala.agir((jogo, agora) => acao(jogo, agora, dados));
+      acao(dados);
     });
   }
 
-  aoComandar('tv:comecar', (s) => s.agir((jogo, agora) => jogo.comecar(agora)));
-  aoComandar('tv:pausar', (s) => s.agir((jogo, agora) => jogo.pausar(agora)));
-  aoComandar('tv:continuar', (s) => s.agir((jogo, agora) => jogo.continuar(agora)));
-  aoComandar('tv:pular', (s, { passo }) => s.agir((jogo, agora) => jogo.pular(agora, passo)));
-  aoComandar('tv:denovo', (s) => s.agir((jogo) => jogo.jogarDeNovo()));
-  aoComandar('tv:expulsar', (s, { id }) => s.expulsar(id));
+  aoJogar('jogador:cara', ({ cara }) => sala.agir((jogo) => jogo.mudarCara(meuId, cara)));
+  aoJogar('jogador:agir', ({ acao, ...dados }) => {
+    sala.agir((jogo, agora) => jogo.agir(meuId, acao, dados, agora));
+  });
+  aoJogar('jogador:reagir', ({ qual }) => sala.reagir(meuId, qual));
 
-  aoJogar('jogador:responder', (jogo, agora, { duelo, texto }) => jogo.responder(meuId, duelo, texto, agora));
-  aoJogar('jogador:votar', (jogo, agora, { duelo, opcao }) => jogo.votar(meuId, duelo, opcao, agora));
-  aoJogar('jogador:responderFinal', (jogo, agora, { texto }) => jogo.responderFinal(meuId, texto, agora));
-  aoJogar('jogador:votarFinal', (jogo, agora, { escolhas }) => jogo.votarFinal(meuId, escolhas, agora));
+  ao('comandar', ({ comando, ...dados }) => {
+    if (!sala) throw new ErroDeJogo('Você não está nesta sala.');
+    sala.comandar(meuId, comando, dados);
+  });
+
+  ao('desenho', ({ chave }) => {
+    if (!sala) throw new ErroDeJogo('Você não está nesta sala.');
+    return { tracos: sala.desenho(meuId, chave) };
+  });
 
   socket.on('disconnect', sairDaSala);
 });

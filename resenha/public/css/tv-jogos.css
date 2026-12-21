@@ -1,0 +1,136 @@
+/* O que é só de um jogo, na TV. */
+
+/* Mural: várias respostas do mesmo tamanho. */
+.mural { display: grid; grid-template-columns: repeat(var(--colunas), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 1.3rem 1.6rem; min-height: 0; }
+.mural .cartaz { padding: 0.7rem 1.4rem; --giro: 0deg; transform: rotate(var(--giro)); animation: colar 0.3s ease-out calc(var(--ordem) * 0.12s) backwards; }
+.mural .cartaz:nth-child(3n + 1) { --giro: -0.8deg; }
+.mural .cartaz:nth-child(3n) { --giro: 0.8deg; }
+
+/* --- Na Lata --- */
+.confronto { grid-template-rows: auto 6.4rem minmax(0, 1fr); }
+.lados { display: grid; grid-template-columns: repeat(var(--colunas), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1rem 2.4rem; min-height: 0; }
+.lado { display: grid; grid-template-rows: minmax(0, 1fr) 7.4rem; gap: 0.8rem; min-height: 0; min-width: 0; }
+.lado .cartaz { transform: rotate(var(--giro)); animation: colar 0.35s ease-out calc(0.4s + var(--ordem) * 0.4s) backwards; transition: transform 0.4s, filter 0.4s; }
+.lado:nth-child(odd) .cartaz { --giro: -0.8deg; }
+.lado:nth-child(even) .cartaz { --giro: 0.8deg; --giro-antes: 8deg; }
+.cartaz.vazio { --fundo: linear-gradient(#9fb3ab, #9fb3ab); }
+.cartaz.venceu { transform: scale(1.03) rotate(var(--giro)); z-index: 1; }
+.cartaz.perdeu { filter: grayscale(0.65) brightness(0.86); transform: scale(0.96) rotate(var(--giro)); }
+.lado .carimbo { --atraso: 1.9s; }
+.base { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; align-content: start; min-width: 0; }
+.autor { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-width: 0; font-size: 2.7rem; animation: surgir 0.3s ease-out 1.5s backwards; }
+.autor .pontos { font-size: 3.4rem; line-height: 1; }
+.base .eleitores .carinha { width: 2.7rem; }
+.duas-fileiras { gap: 1rem !important; }
+.duas-fileiras .topo { min-height: 5rem; }
+.duas-fileiras.duas-fileiras { grid-template-rows: auto 5.4rem minmax(0, 1fr); }
+.duas-fileiras .lado { grid-template-rows: minmax(0, 1fr) 4.9rem; gap: 0.4rem; }
+.duas-fileiras:not(.revelado) .lado { grid-template-rows: minmax(0, 1fr); } /* na votação, o texto aproveita o espaço */
+.duas-fileiras:not(.revelado) .base { display: none; }
+.duas-fileiras .lado .cartaz { padding: 0.5rem 1.4rem; }
+.duas-fileiras .base { gap: 0.2rem; }
+.duas-fileiras .autor { font-size: 2rem; }
+.duas-fileiras .autor .pontos { font-size: 2.4rem; }
+.duas-fileiras .eleitores { flex-wrap: nowrap; gap: 0.1rem; }
+.duas-fileiras .eleitores .carinha { flex: 0 1 2.3rem; }
+
+.cabeca { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2rem; min-height: 0; }
+.cabeca .pergunta { height: 100%; }
+.cabeca .relogio { font-size: 2.8rem; }
+.final { grid-template-rows: 6.6rem minmax(0, 1fr) 3rem; }
+.final.revelada { grid-template-rows: 6.6rem minmax(0, 1fr); }
+.final.revelada .cabeca { grid-template-columns: minmax(0, 1fr); }
+.recado-final { font-family: var(--fonte-cartaz); font-size: 2.4rem; line-height: 1.1; }
+.revelada .cartaz { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 0.3rem; }
+.revelada .campea { box-shadow: none; }
+.revelada .campea::after { background: #ffd400; translate: 0 0; scale: 1.03 1.07; }
+.rodape { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; min-width: 0; white-space: nowrap; font-family: var(--fonte-cartaz); font-size: 1.8rem; }
+.rodape .pessoa { box-shadow: 0 0 0 0.12rem var(--tinta); }
+
+/* --- Caô --- */
+.escolha { grid-template-rows: auto 7rem minmax(0, 1fr); }
+.cena-cao { grid-template-rows: auto 7rem minmax(0, 1fr); }
+.revelacao { display: grid; grid-template-rows: minmax(0, 1fr) 4.4rem 5rem; justify-items: center; gap: 1rem; min-height: 0; padding-top: 0.8rem; }
+.revelacao .cartaz { width: 58rem; --giro: -1deg; transform: rotate(-1deg); animation: colar 0.35s ease-out; }
+.revelacao .verdade { --fundo: linear-gradient(180deg, #fff6dc 0 30%, #9ff0b5); }
+.revelacao .carimbo { top: auto; bottom: -2.4rem; right: -6.5rem; font-size: 6rem; }
+.abertura { grid-row: 1 / -1; align-self: center; font-family: var(--fonte-cartaz); font-size: 8rem; text-transform: uppercase; animation: balancar 0.5s ease-in-out infinite; }
+.quem-caiu { display: flex; align-items: center; gap: 1.4rem; font-size: 2rem; font-weight: 700; }
+.quem-caiu .carinha { width: 4.2rem; }
+.autoria { display: flex; align-items: center; gap: 1rem; max-width: 100%; white-space: nowrap; font-size: 2rem; font-weight: 700; animation: surgir 0.3s ease-out; }
+.autoria .pessoa { font-size: 3rem; font-weight: 400; }
+.autoria .pessoa ~ .pessoa, .autoria .pessoa:has(~ .pessoa) { font-size: 2.2rem; }
+.autoria .pontos { font-size: 3.6rem; font-weight: 400; }
+
+/* --- Infiltrado --- */
+.dicas { grid-template-rows: auto minmax(0, 1fr) auto; }
+.falando { display: grid; grid-template-columns: 17rem minmax(0, 1fr); align-items: center; gap: 2.5rem; min-height: 0; }
+.falando > .carinha { width: 100%; animation: balancar 0.9s ease-in-out infinite; }
+.falando .cartaz { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 88%; --giro: 0.8deg; transform: rotate(0.8deg); animation: colar 0.35s ease-out; }
+.dicas .fila { gap: 0.5rem; }
+.dicas .fila li { flex-basis: 5.6rem; }
+.fila .agora .carinha { animation: pular 0.4s ease-out; outline: 0.3rem solid #ffd400; outline-offset: 0.3rem; border-radius: 0.6rem; }
+.dicas .pronto .carinha { animation: none; }
+.dicas .falta .carinha { filter: none; opacity: 0.55; animation: none; }
+.chute { grid-template-rows: auto minmax(0, 1fr) 7rem; }
+.chute .topo { justify-content: space-between; }
+.chute .subtitulo { font-family: var(--fonte-cartaz); font-size: 4rem; font-weight: 400; text-transform: uppercase; }
+.capturados { display: flex; justify-content: center; align-items: center; gap: 8rem; min-height: 0; }
+.capturado { position: relative; display: grid; justify-items: center; gap: 1.2rem; animation: colar 0.4s ease-out calc(var(--ordem) * 0.4s) backwards; }
+.capturado .carinha { width: 15rem; }
+.nome-grande { max-width: 100%; overflow: hidden; text-overflow: ellipsis; --fundo: linear-gradient(var(--cor), var(--cor)); padding: 0 0.4em 0.05em; font-family: var(--fonte-cartaz); font-size: 4.4rem; font-weight: 400; line-height: 1.15; white-space: nowrap; }
+.capturado .carimbo { --atraso: 0.8s; top: 8rem; right: -3rem; }
+.dossie { grid-template-columns: 30rem minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 1.6rem 3rem !important; }
+.dossie .palavra { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); --giro: -1.2deg; transform: rotate(-1.2deg); animation: colar 0.4s ease-out; }
+.dossie .palavra > p { font-size: 2rem; font-weight: 700; text-align: center; }
+.culpados { grid-row: 2; display: grid; gap: 1rem; }
+.culpado { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: 1.2rem; padding: 0.8rem 1.2rem; animation: surgir 0.4s ease-out calc(0.8s + var(--ordem) * 0.5s) backwards; }
+.culpado .carinha { width: 6rem; }
+.culpado > div { min-width: 0; }
+.culpado .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fonte-cartaz); font-size: 3rem; font-weight: 400; line-height: 1.1; }
+.culpado p { font-size: 1.5rem; font-weight: 700; }
+.culpado .carimbo { --atraso: 1.6s; font-size: 2.2rem; }
+.suspeitas { grid-column: 2; grid-row: 1 / 3; align-self: center; display: grid; gap: 1.1rem; }
+.suspeitas li { display: grid; grid-template-columns: 15rem minmax(0, 1fr) auto; align-items: center; gap: 1.4rem; padding: 0.5rem 0; font-size: 2.2rem; animation: surgir 0.3s ease-out calc(0.4s + var(--ordem) * 0.15s) backwards; }
+.suspeitas .pessoa { justify-self: start; max-width: 100%; }
+.suspeitas .eleitores { flex-wrap: nowrap; gap: 0.2rem; }
+.suspeitas .eleitores .carinha { flex: 0 1 3rem; }
+.suspeitas .veredito { font-size: 1.5rem; font-weight: 700; opacity: 0.85; }
+.suspeitas .era .veredito { opacity: 1; color: #ffd400; }
+
+/* --- É a Sua Cara --- */
+.suspeitos .carinha { animation: balancar 2.4s ease-in-out infinite; }
+.suspeitos li:nth-child(even) .carinha { animation-delay: -1.2s; }
+.veredito.veredito { grid-template-rows: 6.6rem minmax(0, 1fr) auto; }
+.veredito .cabeca { grid-template-columns: minmax(0, 1fr); }
+.espelho { display: flex; justify-content: center; align-items: center; gap: 3rem; min-height: 0; }
+.espelho .cartaz { width: 60rem; height: 70%; }
+.eleito { flex: 0 1 34rem; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; justify-items: center; gap: 0.8rem; font-size: 1.6rem; font-weight: 700; text-align: center; animation: colar 0.35s ease-out; }
+.eleito > .carinha { width: 13rem; }
+.eleito .eleitores { justify-content: center; }
+.eleito .eleitores .carinha { width: 3.8rem; }
+.eleito.roleta { animation: none; }
+.eleito.roleta > .carinha { width: 16rem; }
+.outros { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem 2.4rem; min-height: 3rem; }
+.outros li { display: flex; align-items: center; gap: 0.5rem; font-size: 1.6rem; animation: surgir 0.3s ease-out 0.6s backwards; }
+.outros .eleitores .carinha { width: 2.6rem; }
+
+/* --- Telefone Rabiscado --- */
+.album { grid-template-columns: 12rem minmax(0, 1fr) 12rem; grid-template-rows: auto minmax(0, 1fr) 4rem; gap: 1rem 2rem !important; }
+.album .topo { grid-column: 1 / -1; min-height: 5rem; }
+.anteriores { display: grid; align-content: center; justify-items: center; gap: 0.9rem; min-height: 0; }
+.anteriores li { width: 10.5rem; padding: 0.6rem; font-size: 1.15rem; font-weight: 700; line-height: 1.15; text-align: center; animation: colar 0.3s ease-out; --giro: -2deg; transform: rotate(-2deg); }
+.anteriores li:nth-child(even) { --giro: 2deg; transform: rotate(2deg); }
+.anteriores p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.anteriores .quadro { height: 5.4rem; }
+.anteriores .carinha { position: absolute; right: -0.8rem; bottom: -0.6rem; width: 2.2rem; }
+.quadro { display: block; margin: 0 auto; aspect-ratio: 1; }
+.pagina-atual { display: grid; place-items: center; min-height: 0; }
+.pagina-atual .cartaz { width: 46rem; height: 62%; --giro: -1deg; transform: rotate(-1deg); animation: colar 0.35s ease-out; }
+.pagina-atual .desenho { width: auto; height: 100%; aspect-ratio: 1; padding: 0.8rem; }
+.pagina-atual .quadro { width: 100%; }
+.album footer { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 3rem; font-size: 2rem; font-weight: 700; }
+.curtidas { font-size: 1.8rem; }
+
+/* Três empatados: os nomes precisam caber lado a lado. */
+.espelho:has(> :nth-child(3)) .nome-grande { font-size: 3.2rem; }

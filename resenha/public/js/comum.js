@@ -1,4 +1,5 @@
 // Peças usadas pela TV e pelo celular.
+import { rosto } from './caras.js';
 
 /**
  * Cria um elemento. Textos entram sempre como texto puro (nunca como HTML),
@@ -12,7 +13,7 @@ export function el(tag, atributos = {}, ...filhos) {
     else if (nome === 'style') for (const [k, v] of Object.entries(valor)) no.style.setProperty(k, v);
     else no.setAttribute(nome, valor === true ? '' : valor);
   }
-  no.append(...filhos.flat().filter((filho) => filho !== null && filho !== undefined && filho !== false));
+  no.append(...filhos.flat(Infinity).filter((filho) => filho !== null && filho !== undefined && filho !== false));
   return no;
 }
 
@@ -41,31 +42,37 @@ export const memoria = {
 
 /**
  * Mostra uma tela por vez dentro de `raiz`. Cada tela é uma função que recebe o
- * estado e devolve { no, atualizar }. Enquanto a chave não muda, a tela continua
- * a mesma e só é atualizada: assim não se perde o que alguém está digitando.
- * Devolve se a tela é nova.
+ * estado e devolve { no, atualizar, tique, entrou, sair }, tudo opcional menos `no`.
+ * Enquanto a chave não muda, a tela continua a mesma e só é atualizada: assim não se
+ * perde o que alguém está digitando.
  */
 export function palco(raiz) {
   let chaveAtual = null;
   let tela = null;
-  return function mostrar(chave, criar, estado) {
-    const nova = chave !== chaveAtual;
-    if (nova) {
-      tela?.sair?.();
-      chaveAtual = chave;
-      tela = criar(estado);
-      raiz.replaceChildren(tela.no);
-      tela.entrou?.();
-    }
-    tela.atualizar?.(estado);
-    return nova;
+  return {
+    /** Devolve se a tela é nova. */
+    mostrar(chave, criar, estado) {
+      const nova = chave !== chaveAtual;
+      if (nova) {
+        tela?.sair?.();
+        chaveAtual = chave;
+        tela = criar(estado);
+        raiz.replaceChildren(tela.no);
+        tela.entrou?.(estado);
+      }
+      tela.atualizar?.(estado);
+      return nova;
+    },
+    /** `parte` vai de 0 a 1 ao longo da fase; `falta` são os milissegundos que sobram. */
+    tique(parte, falta) { tela?.tique?.(parte, falta); },
   };
 }
 
 /**
  * Relógio da fase. O servidor manda quanto falta e o navegador só faz a contagem,
  * então não importa se a hora do celular está errada. Todo elemento com
- * `data-relogio` mostra os segundos; `aoTique` recebe os milissegundos que faltam.
+ * `data-relogio` mostra os segundos; `aoTique` recebe os milissegundos que faltam
+ * e a parte da fase que já passou (0 a 1). Em pausa, não é chamado.
  */
 export function criarRelogio(aoTique = () => {}) {
   let fim = null;
@@ -80,9 +87,9 @@ export function criarRelogio(aoTique = () => {}) {
       no.style.setProperty('--fracao', total ? falta / total : 1);
       no.classList.toggle('acabando', falta !== null && falta <= 10_000);
     }
-    aoTique(parado === null ? falta : null);
+    if (parado === null && falta !== null) aoTique(falta, total ? 1 - falta / total : 0);
   }
-  setInterval(tique, 200);
+  setInterval(tique, 100);
 
   return {
     ajustar({ restante, duracao = null, pausado }) {
@@ -94,17 +101,34 @@ export function criarRelogio(aoTique = () => {}) {
   };
 }
 
-export function numero(valor) {
-  return valor.toLocaleString('pt-BR');
-}
+export const numero = (valor) => valor.toLocaleString('pt-BR');
+
+export const plural = (n, um, varios) => `${numero(n)} ${n === 1 ? um : varios}`;
 
 /** Cor da pessoa, para usar em `style`. */
-export function cor({ cor: indice }) {
-  return { '--cor': `var(--cor-${indice % 12})` };
+export const cor = ({ cor: indice }) => ({ '--cor': `var(--cor-${indice % 12})` });
+
+/** Só a cara, para quando não cabe o nome. */
+export const carinha = (pessoa, estilo = {}) => (
+  el('span', { class: 'carinha', style: { ...cor(pessoa), ...estilo }, title: pessoa.apelido }, rosto(pessoa)));
+
+/** Cara e apelido, na cor da pessoa. */
+export function etiqueta(pessoa, { tag = 'span', classe = '', estilo = {} } = {}) {
+  return el(tag, { class: `pessoa ${classe}`, style: { ...cor(pessoa), ...estilo } },
+    rosto(pessoa), el('span', { class: 'nome' }, pessoa.apelido));
 }
 
-/** O nome do jogo, com uma letra por cartaz. */
+/** O nome do pacote, com uma letra por cartaz. */
 export function letreiro() {
   return el('h1', { class: 'letreiro', 'aria-label': 'Resenha' },
-    [...'Resenha'].map((letra) => el('span', { 'aria-hidden': 'true' }, letra)));
+    [...'Resenha'].map((letra) => el('span', { class: 'folha', 'aria-hidden': 'true' }, letra)));
 }
+
+/** Um fato do Caô com a lacuna trocada por `recheio` (um texto ou um elemento). */
+export function comLacuna(texto, recheio = '') {
+  const [antes, depois] = texto.split('____');
+  return [antes, el('span', { class: `lacuna ${recheio ? 'cheia' : ''}` }, recheio), depois];
+}
+
+/** Todas as respostas com a mesma cor na TV e no celular. */
+export const fundoDaOpcao = (i) => `opcao-${i % 5}`;

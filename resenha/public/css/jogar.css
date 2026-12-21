@@ -1,53 +1,143 @@
-:root { --rodape: calc(3.4rem + env(safe-area-inset-bottom)); }
-main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; max-width: 32rem; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 1.25rem 1.25rem calc(var(--rodape) + 1rem); }
+:root { --rodape: calc(3.6rem + env(safe-area-inset-bottom)); }
+body { background: var(--muro); }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: url('/img/muro-celular.webp') center / cover; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; max-width: 30rem; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 1rem 1.15rem calc(var(--rodape) + 1rem); }
 
-label:not(.prompt) { margin-top: 0.75rem; font-size: 1.1rem; font-weight: 700; }
+label:not(.prompt) { font-size: 1.1rem; font-weight: 700; }
 input, textarea {
-  width: 100%; padding: 0.6em; border: 0; border-radius: 0; appearance: none;
-  background: var(--papel); color: var(--tinta); font: inherit; font-size: 1.5rem; resize: none;
+  width: 100%; padding: 0.55em 0.6em; border: 0; border-radius: 0; appearance: none;
+  background: var(--papel); color: var(--tinta); font: inherit; font-size: 1.45rem; resize: none;
 }
 button {
-  width: 100%; min-height: 3.5rem; padding: 0.4em 0.6em; border: 0;
-  background: #ffd400; color: var(--tinta); font-family: var(--fonte-cartaz); font-size: 1.9rem; line-height: 1.1;
-  touch-action: manipulation;
+  min-height: 3rem; padding: 0.4em 0.7em; border: 0;
+  background: var(--papel); color: var(--tinta); font-weight: 700;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
-button:disabled { opacity: 0.45; }
-button:active:not(:disabled) { transform: scale(0.98); }
+button.folha { background: none; }
+button:disabled { opacity: 0.5; }
+button:active:not(:disabled) { transform: scale(0.97); }
+.principal { width: 100%; min-height: 3.6rem; --fundo: var(--tema); font-family: var(--fonte-cartaz); font-size: 2rem; font-weight: 400; line-height: 1.1; }
+.discreto { font-size: 1.15rem; background: var(--muro-escuro); color: var(--papel); }
 .erro { color: #ffc2cf; font-weight: 700; }
 .erro:empty { display: none; }
+.dica { font-size: 1.05rem; line-height: 1.35; }
 
-.entrar { display: grid; gap: 0.5rem; }
-.entrar .letreiro { margin-bottom: 1.25rem; font-size: min(6rem, calc((100vw - 2.5rem) / 4.4)); }
-.entrar button { margin-top: 1rem; }
-#codigo { padding: 0.25em; font-family: var(--fonte-cartaz); font-size: 3rem; line-height: 1; letter-spacing: 0.25em; text-indent: 0.25em; text-align: center; text-transform: uppercase; }
-
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.2rem; }
 .topo p:first-child { font-size: 1.15rem; font-weight: 700; }
 .relogio { font-size: 1.6rem; }
-.prompt { font-family: var(--fonte-cartaz); font-size: 2.3rem; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+.prompt { font-family: var(--fonte-cartaz); font-size: 2.2rem; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+.prompt.menor { font-size: 1.6rem; }
+
+/* --- Entrada e sala --- */
+.entrar { display: grid; gap: 0.9rem; }
+.entrar .letreiro { font-size: min(5.4rem, calc((100vw - 2.3rem) / 4.4)); }
+.campo { display: grid; gap: 0.3rem; }
+#codigo { padding: 0.2em; font-family: var(--fonte-cartaz); font-size: 2.8rem; line-height: 1; letter-spacing: 0.25em; text-indent: 0.25em; text-align: center; text-transform: uppercase; }
+.sala-do-link { display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-size: 1.3rem; font-weight: 700; }
+.sala-do-link strong { font-family: var(--fonte-cartaz); font-size: 2.1rem; font-weight: 400; letter-spacing: 0.08em; }
+.sala-do-link button { background: none; color: var(--papel); text-decoration: underline; }
+.montador { display: grid; grid-template-columns: minmax(5.5rem, 8.5rem) minmax(10.5rem, 1fr); align-items: center; gap: 1rem; }
+.retrato { padding: 0.5rem; }
+.partes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+.parte { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr) 2.8rem; align-items: center; background: var(--muro-escuro); text-align: center; font-weight: 700; }
+.parte button { min-height: 2.75rem; padding: 0; font-size: 1.7rem; line-height: 1; }
+.sortear { min-height: 2.75rem; background: none; color: var(--papel); text-decoration: underline; }
+
+.sala { display: grid; gap: 0.9rem; font-size: 1.2rem; line-height: 1.35; }
+.sala h1 { justify-self: center; max-width: 100%; padding: 0.05em 0.4em 0.1em; overflow-wrap: anywhere; font-size: 3rem; transform: rotate(-1.5deg); }
+.sala > p { text-align: center; }
+.comando { display: grid; gap: 0.7rem; }
+.comando h2 { font-size: 1.9rem; }
+.jogo { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); align-items: center; gap: 0.8rem; min-height: 4.2rem; --fundo: var(--tema); text-align: left; }
+.jogo .simbolo { width: 3.2rem; }
+.jogo strong { display: block; font-family: var(--fonte-cartaz); font-size: 1.6rem; font-weight: 400; line-height: 1; text-transform: uppercase; }
+.jogo small { font-size: 0.95rem; font-weight: 500; }
+.jogo[aria-pressed='false'] { opacity: 0.6; }
+.jogo[aria-pressed='true'] { outline: 0.25rem solid var(--papel); outline-offset: 0.15rem; }
+.comando .principal { position: sticky; bottom: calc(var(--rodape) + 0.6rem); z-index: 1; --fundo: var(--opcao-1); }
+
+.regras { display: grid; gap: 1.2rem; }
+.regras h1 { padding: 0.05em 0.35em 0.1em; --fundo: var(--tema); font-size: 2.6rem; text-transform: uppercase; }
+.regras ol { display: grid; gap: 0.9rem; counter-reset: passo; font-size: 1.3rem; line-height: 1.35; }
+.regras li { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); counter-increment: passo; }
+.regras li::before { content: counter(passo); font-family: var(--fonte-cartaz); font-size: 2rem; line-height: 1; color: #ffd400; }
 
 /* Escrever e votar começam no alto, para o teclado não cobrir nada. */
-.escrever, .voto { display: grid; align-content: start; gap: 0.9rem; min-height: calc(100dvh - var(--rodape) - 2.25rem); }
-.contador { margin-top: -0.4rem; text-align: right; }
+.escrever, .voto, .desenhar { display: grid; align-content: start; gap: 0.8rem; min-height: calc(100dvh - var(--rodape) - 2rem); }
+.contador { margin-top: -0.3rem; text-align: right; }
+.sugestoes { display: grid; gap: 0.4rem; justify-items: start; }
+.sugestoes button { min-height: 2.75rem; background: var(--muro-escuro); color: var(--papel); font-weight: 500; text-align: left; }
+.mentira textarea { text-transform: uppercase; }
 
-.opcao { padding: 0.8rem 1rem; overflow-wrap: anywhere; text-wrap: balance; }
-.duelo-voto .opcao { min-height: 8.5rem; font-size: 2rem; }
-.duelo-voto .opcao:nth-of-type(1) { background: var(--cartaz-a); }
-.duelo-voto .opcao:nth-of-type(2) { background: var(--cartaz-b); }
-.mural .opcao { min-height: 4rem; background: var(--papel); font-size: 1.6rem; }
-.mural .opcao.escolhida { background: #ffd400; }
-.marcas { display: block; font-family: var(--fonte-texto); font-size: 1rem; font-weight: 700; }
+.opcao { width: 100%; min-height: 4rem; padding: 0.7rem 1rem; font-family: var(--fonte-cartaz); font-size: 1.65rem; font-weight: 400; line-height: 1.12; overflow-wrap: anywhere; text-wrap: balance; }
+.de-dois .opcao { min-height: 9rem; font-size: 2rem; }
+.opcao.escolhida { opacity: 1; outline: 0.25rem solid var(--papel); }
+.marcas { display: block; font-family: var(--fonte-texto); font-size: 1rem; font-weight: 700; text-transform: none; }
 .marcas:empty { display: none; }
-.acoes { position: sticky; bottom: var(--rodape); display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem; padding: 0.75rem 0; background: var(--muro); }
-.discreto { background: var(--muro-escuro); color: var(--papel); }
+.com-acoes { padding-bottom: 5rem; }
+.acoes { position: fixed; inset: auto 0 var(--rodape); z-index: 2; display: flex; gap: 0.75rem; max-width: 30rem; margin: 0 auto; padding: 0.7rem 1.15rem; background: var(--muro); }
+.acoes .discreto { flex: none; }
 
+/* Escolher gente pela cara. */
+.grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.rosto-botao { display: grid; justify-items: center; gap: 0.2rem; min-width: 0; padding: 0.7rem 0.3rem 0.5rem; background: var(--muro-escuro); color: var(--papel); }
+.rosto-botao .carinha { width: 3.9rem; }
+.rosto-botao .nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+.rosto-botao[aria-pressed='true'] { background: #ffd400; color: var(--tinta); }
+
+/* --- Infiltrado --- */
+.papel-secreto { display: grid; gap: 1rem; }
+.secreto { display: grid; width: 100%; height: 12rem; padding: 0.8rem; --fundo: linear-gradient(#12201f, #12201f); color: var(--papel); font-family: var(--fonte-cartaz); font-weight: 400; touch-action: none; -webkit-touch-callout: none; }
+.secreto > span { grid-area: 1 / 1; display: grid; align-content: center; justify-items: center; }
+.secreto .tampa { font-size: 2.4rem; }
+.secreto .segredo { visibility: hidden; }
+.secreto strong { font-size: min(4rem, calc((100vw - 4.5rem) / var(--letras) * 2.1)); font-weight: 400; line-height: 1.1; text-transform: uppercase; white-space: nowrap; }
+.secreto small { font-family: var(--fonte-texto); font-size: 1.1rem; font-weight: 700; }
+.secreto.aberto { --fundo: linear-gradient(var(--papel), var(--papel)); color: var(--tinta); transform: none !important; }
+.secreto.aberto .tampa { visibility: hidden; }
+.secreto.aberto .segredo { visibility: visible; }
+.falar { display: grid; gap: 0.6rem; }
+
+/* --- Telefone Rabiscado --- */
+.quadro { display: block; justify-self: center; width: min(100%, calc(100dvh - 22.6rem)); min-width: 13rem; aspect-ratio: 1; touch-action: none; }
+.com-desenho .quadro { width: min(100%, 36dvh); min-width: 0; }
+.desenhar { gap: 0.6rem; }
+.desenhar .prompt { font-family: var(--fonte-cartaz); font-size: 1.5rem; font-weight: 400; }
+.tintas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
+.tinta { min-height: 2.2rem; padding: 0; background: var(--tinta-do-botao); border: 0.2rem solid var(--muro-escuro); }
+.tinta[aria-pressed='true'], .pincel[aria-pressed='true'] { outline: 0.2rem solid var(--papel); outline-offset: -0.05rem; }
+.borracha { background: repeating-linear-gradient(-45deg, var(--papel) 0 0.5rem, #d9cda6 0.5rem 1rem); }
+.ferramentas { display: grid; grid-template-columns: repeat(3, 1fr) 2fr 2fr; gap: 0.4rem; }
+.ferramentas button { min-height: 2.75rem; padding: 0; }
+.pincel { display: grid; place-items: center; background: var(--muro-escuro); }
+.pincel i { width: var(--largura); height: var(--largura); border-radius: 50%; background: var(--papel); }
+.curtir { display: grid; justify-items: center; width: 13rem; padding: 1.5rem; background: var(--muro-escuro); color: var(--papel); font-size: 5rem; line-height: 1.1; }
+.curtir .legenda { font-size: 1.2rem; }
+
+/* --- Recados --- */
 .recado { display: grid; gap: 1rem; justify-items: center; text-align: center; font-size: 1.3rem; line-height: 1.4; animation: surgir 0.3s ease-out; }
-.recado h1 { padding: 0.15em 0.4em 0.2em; background: var(--papel); color: var(--tinta); font-size: 3.4rem; text-wrap: balance; transform: rotate(-1.5deg); }
-.recado.bom h1 { background: var(--cartaz-a); }
+.recado h1 { padding: 0.12em 0.4em 0.18em; font-size: 3.2rem; text-wrap: balance; transform: rotate(-1.5deg); }
+.recado.bom h1 { --fundo: var(--opcao-0); }
 .destaque { font-family: var(--fonte-cartaz); font-size: 4rem; line-height: 1; }
-.cracha { font-size: 3.4rem; }
+.reacoes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4rem; width: 100%; margin-top: 1.2rem; }
+.reacoes button { padding: 0; background: var(--muro-escuro); font-size: 1.6rem; }
+.fim { display: grid; gap: 1.6rem; }
 
-/* Quem sou eu e quantos pontos tenho. */
-#eu { position: fixed; inset: auto 0 0; display: flex; justify-content: space-between; align-items: center; height: var(--rodape); padding: 0 1.25rem env(safe-area-inset-bottom); background: var(--muro-escuro); font-size: 1.4rem; font-weight: 700; }
-#eu { gap: 1rem; white-space: nowrap; }
-#eu .pessoa { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.7rem; }
+/* --- Rodapé, pausa e menu --- */
+#eu { position: fixed; inset: auto 0 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; height: var(--rodape); padding: 0 1.15rem env(safe-area-inset-bottom); background: var(--muro-escuro); font-size: 1.2rem; font-weight: 700; white-space: nowrap; }
+#eu .pessoa { font-size: 1.5rem; }
+#eu .meus-pontos { margin-left: auto; }
+#eu button { min-height: 2.6rem; }
 #pausa { font-size: 6rem; }
+#pausa button { font-size: 1.3rem; }
+dialog { width: min(28rem, calc(100vw - 1.5rem)); max-height: 88dvh; padding: 1.1rem; border: 0; background: var(--papel); color: var(--tinta); font-size: 1.15rem; }
+dialog::backdrop { background: rgb(9 43 42 / 0.85); }
+dialog h2 { margin-bottom: 0.6rem; font-size: 1.9rem; }
+dialog .comandos { display: grid; gap: 0.5rem; margin-bottom: 1.2rem; }
+dialog .comandos button { background: #ffd400; }
+dialog li { display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0; font-weight: 700; }
+dialog li button { min-height: 2.6rem; margin-left: auto; background: #a3182f; color: #fff; }
+dialog form button { width: 100%; margin-top: 1rem; background: var(--muro); color: var(--papel); }
+
+/* No celular a frase é clara no fundo escuro. */
+.lacuna:not(.cheia) { --tinta: var(--papel); }

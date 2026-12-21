@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0e3b3a">
   <title>Resenha: jogar</title>
   <link rel="stylesheet" href="/css/base.css">
@@ -12,7 +12,14 @@
   <p id="aviso" role="status"></p>
   <main></main>
   <footer id="eu" hidden></footer>
-  <div id="pausa" hidden><p>Pausa</p></div>
+  <div id="pausa" hidden><p>Pausa</p><button type="button">Continuar</button></div>
+  <dialog id="menu">
+    <h2>Você manda</h2>
+    <div class="comandos"></div>
+    <h2>Quem está na sala</h2>
+    <ul></ul>
+    <form method="dialog"><button>Fechar</button></form>
+  </dialog>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/jogar.js"></script>
 </body>
