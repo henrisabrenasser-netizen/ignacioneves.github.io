@@ -56,3 +56,11 @@ Fases, controladas só pelo servidor:
 - **Etapa 1:** apelido tem até 12 letras. "Zé", "ze" e "ZÉ" contam como o mesmo apelido.
 - **Etapa 1:** quem entra com a partida em andamento é plateia até a próxima partida. As 12 primeiras pessoas a chegar jogam.
 - **Etapa 1:** `server/endereco.js` escolhe o IP do Wi-Fi e ignora placas virtuais. `PUBLIC_URL` troca o endereço do QR.
+- **Etapa 2:** a rodada 2 dobra tudo no duelo, inclusive o bônus de unanimidade. Os 500 por falta de resposta são fixos nas duas rodadas.
+- **Etapa 2:** o voto da plateia vale igual ao de um jogador. Na final, dá para pôr mais de um voto na mesma resposta (com 3 jogadores é a única forma de usar os 3).
+- **Etapa 2:** tempos que o plano não define: resultado do duelo 10 s, placar 12 s, resposta da final 90 s, voto da final 45 s.
+- **Etapa 2:** se só um respondeu, não há votação: a TV vai direto para o resultado.
+- **Etapa 2:** os duelos vão para a TV em ordem embaralhada. Na ordem do círculo, dois duelos seguidos teriam um autor em comum e daria para adivinhar.
+- **Etapa 2:** a fase espera todo mundo que está na sala, mesmo quem caiu, até o fim do relógio. Se alguém foi embora, o anfitrião expulsa. Quem é expulso perde as respostas que ainda não apareceram, e pode entrar de novo.
+- **Etapa 2:** durante a pausa ninguém responde nem vota. Se sobrar menos de 2 jogadores, a partida volta ao lobby.
+- **Etapa 2:** `server/baralho.js` sorteia os prompts sem repetir. É um só para todas as salas e dura enquanto o servidor estiver aberto.

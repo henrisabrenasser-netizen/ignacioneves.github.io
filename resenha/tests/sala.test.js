@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Baralho } from '../server/baralho.js';
 import { Salas } from '../server/sala.js';
 
 /** Conexão de mentira que guarda o último estado recebido. */
@@ -8,7 +9,7 @@ function conexao() {
 }
 
 function abrir() {
-  const salas = new Salas();
+  const salas = new Salas(new Baralho({ normais: ['p1', 'p2', 'p3'], finais: ['f1'] }));
   const sala = salas.criar();
   const tv = conexao();
   sala.conectarTv(tv);

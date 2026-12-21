@@ -1,12 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import QRCode from 'qrcode';
 import { Server } from 'socket.io';
+import { Baralho } from './baralho.js';
 import { enderecoPublico, ipsLocais } from './endereco.js';
 import { ErroDeJogo } from './jogo.js';
 import { Salas } from './sala.js';
 
 const PORTA = Number(process.env.PORT ?? 3000);
+const PROMPTS = JSON.parse(readFileSync(new URL('../data/prompts.json', import.meta.url), 'utf8'));
 const PUBLICO = fileURLToPath(new URL('../public', import.meta.url));
 
 // --- Páginas ---
@@ -41,7 +44,7 @@ const io = new Server(servidor, {
   pingInterval: 10_000,
   pingTimeout: 8_000,
 });
-const salas = new Salas();
+const salas = new Salas(new Baralho(PROMPTS));
 
 io.on('connection', (socket) => {
   let sala = null;

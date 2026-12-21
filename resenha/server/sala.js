@@ -13,13 +13,13 @@ const VALIDADE_SALA_VAZIA = 2 * 60 * 60 * 1000;
  * no servidor, ou um objeto simples nos testes.
  */
 export class Sala {
-  jogo = new Jogo();
   chave = randomUUID(); // só a TV que criou a sala conhece
   #tvs = new Set();
   #porToken = new Map(); // token secreto do celular -> { id, conexoes }
 
-  constructor(codigo) {
+  constructor(codigo, baralho) {
     this.codigo = codigo;
+    this.jogo = new Jogo({ sortearPrompt: (tipo) => baralho.sortear(tipo) });
   }
 
   get vazia() {
@@ -100,6 +100,12 @@ export class Sala {
 /** Todas as salas abertas neste servidor. */
 export class Salas {
   #salas = new Map();
+  #baralho;
+
+  /** O baralho é um só para todas as salas: assim nada se repete na mesma noite. */
+  constructor(baralho) {
+    this.#baralho = baralho;
+  }
 
   criar() {
     if (this.#salas.size >= MAX_SALAS) throw new ErroDeJogo('Há salas demais abertas.');
@@ -107,7 +113,7 @@ export class Salas {
     do {
       codigo = Array.from({ length: TAMANHO_CODIGO }, () => LETRAS[randomInt(LETRAS.length)]).join('');
     } while (this.#salas.has(codigo));
-    const sala = new Sala(codigo);
+    const sala = new Sala(codigo, this.#baralho);
     this.#salas.set(codigo, sala);
     return sala;
   }
