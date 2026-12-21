@@ -182,7 +182,7 @@ test('votos: autor, repetição, opção e duelo errados', () => {
   const { duelo } = jogo;
   const [eleitor] = jogo.votantesDoDuelo;
   assert.throws(() => jogo.votar(duelo.autores[0].id, duelo.id, 1, 0), /seu próprio duelo/);
-  assert.throws(() => jogo.votar(eleitor.id, 'r1d9', 0, 0), /já acabou/);
+  assert.throws(() => jogo.votar(eleitor.id, '1.1.9', 0, 0), /já acabou/);
   for (const ruim of [2, -1, '0', null, undefined, NaN]) {
     assert.throws(() => jogo.votar(eleitor.id, duelo.id, ruim, 0), /inválido/);
   }

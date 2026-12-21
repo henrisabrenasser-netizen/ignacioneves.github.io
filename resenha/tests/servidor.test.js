@@ -99,3 +99,14 @@ test('pedidos malformados são recusados sem derrubar o servidor', { timeout: 10
   intruso.emit('jogador:entrar'); // sem dados e sem resposta
   assert.equal((await fetch(base)).status, 200);
 });
+
+test('celular não comanda a partida e TV não joga', { timeout: 10_000 }, async () => {
+  const tv = await ligar();
+  const { codigo } = await tv.pedir('tv:abrir', {});
+  const ana = await ligar();
+  await ana.pedir('jogador:entrar', { codigo, apelido: 'Ana' });
+  assert.match((await ana.pedir('tv:comecar', {})).erro, /Só a TV/);
+  assert.match((await tv.pedir('tv:comecar', {})).erro, /pelo menos 3/);
+  assert.match((await tv.pedir('jogador:votar', { duelo: '1.1.1', opcao: 0 })).erro, /não está nesta sala/);
+  assert.match((await ana.pedir('jogador:responder', null)).erro, /Não dá para fazer isso agora/);
+});

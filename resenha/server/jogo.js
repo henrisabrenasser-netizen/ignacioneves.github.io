@@ -52,6 +52,7 @@ function embaralhar(lista, aleatorio) {
 
 export class Jogo {
   fase = 'LOBBY';
+  partida = 0; // conta as partidas da sala, para nada de uma se confundir com a outra
   rodada = 0;
 
   /** Todas as pessoas da sala, por ordem de chegada: { id, apelido, cor, pontos, plateia }. */
@@ -196,6 +197,7 @@ export class Jogo {
     if (this.jogadores.length < MIN_JOGADORES) {
       throw new ErroDeJogo(`Precisa de pelo menos ${MIN_JOGADORES} jogadores.`);
     }
+    this.partida += 1;
     this.#iniciarRodada(1, agora);
   }
 
@@ -348,7 +350,7 @@ export class Jogo {
       };
     });
     this.duelos = embaralhar(duelos, this.#aleatorio)
-      .map((duelo, i) => ({ id: `r${rodada}d${i + 1}`, ...duelo }));
+      .map((duelo, i) => ({ id: `${this.partida}.${rodada}.${i + 1}`, ...duelo }));
     this.#mudarFase('RESPONDER', agora);
   }
 

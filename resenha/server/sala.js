@@ -15,11 +15,12 @@ const VALIDADE_SALA_VAZIA = 2 * 60 * 60 * 1000;
 export class Sala {
   chave = randomUUID(); // só a TV que criou a sala conhece
   #tvs = new Set();
+  #alarme = null;
   #porToken = new Map(); // token secreto do celular -> { id, conexoes }
 
-  constructor(codigo, baralho) {
+  constructor(codigo, baralho, tempos) {
     this.codigo = codigo;
-    this.jogo = new Jogo({ sortearPrompt: (tipo) => baralho.sortear(tipo) });
+    this.jogo = new Jogo({ sortearPrompt: (tipo) => baralho.sortear(tipo), tempos });
   }
 
   get vazia() {
@@ -57,14 +58,33 @@ export class Sala {
     this.transmitir();
   }
 
+  // --- Partida ---
+
+  /** Aplica uma ação ao jogo, acerta o despertador da fase e atualiza todas as telas. */
+  agir(acao) {
+    acao(this.jogo, Date.now());
+    clearTimeout(this.#alarme);
+    if (this.jogo.prazo !== null) {
+      this.#alarme = setTimeout(
+        () => this.agir((jogo, agora) => jogo.conferirRelogio(agora)),
+        Math.max(0, this.jogo.prazo - Date.now()),
+      );
+      this.#alarme.unref(); // uma partida aberta não impede o servidor de fechar
+    }
+    this.transmitir();
+  }
+
   // --- Telas ---
+  // Regra de ouro: autoria só entra numa visão depois do voto (DUELO_RESULTADO e PODIO).
+  // Antes disso, nem quem falta votar pode aparecer: por eliminação, sobrariam os autores.
 
   transmitir() {
-    const paraTv = this.#tvs.size > 0 ? this.visaoTv() : null;
+    const agora = Date.now();
+    const paraTv = this.#tvs.size > 0 ? this.visaoTv(agora) : null;
     for (const tv of this.#tvs) tv.emit('estado', paraTv);
     for (const { id, conexoes } of this.#porToken.values()) {
       if (conexoes.size === 0) continue;
-      const visao = this.visaoCelular(id);
+      const visao = this.visaoCelular(id, agora);
       for (const conexao of conexoes) conexao.emit('estado', visao);
     }
   }
@@ -73,38 +93,168 @@ export class Sala {
     return [...this.#porToken.values()].some((p) => p.id === id && p.conexoes.size > 0);
   }
 
-  visaoTv() {
+  #visaoComum(agora) {
     const { jogo } = this;
     return {
       codigo: this.codigo,
+      partida: jogo.partida,
       fase: jogo.fase,
+      rodada: jogo.rodada,
+      restante: jogo.restante(agora),
+      duracao: jogo.duracao,
+      pausado: jogo.pausado,
+    };
+  }
+
+  visaoTv(agora = Date.now()) {
+    const { jogo } = this;
+    const visao = {
+      ...this.#visaoComum(agora),
       minimo: MIN_JOGADORES,
       pessoas: jogo.pessoas.map(({ id, apelido, cor, pontos, plateia }) => (
         { id, apelido, cor, pontos, plateia, conectado: this.#conectado(id) }
       )),
     };
+    switch (jogo.fase) {
+      case 'RESPONDER':
+        visao.esperando = jogo.jogadores.filter((p) => jogo.pendentes(p).length > 0).map((p) => p.id);
+        break;
+      case 'DUELO_VOTO':
+      case 'DUELO_RESULTADO':
+        visao.duelo = {
+          numero: jogo.numeroDoDuelo,
+          total: jogo.duelos.length,
+          prompt: jogo.duelo.prompt,
+          respostas: jogo.duelo.respostas,
+          votaram: jogo.duelo.votos.size,
+          votantes: jogo.votantesDoDuelo.length,
+        };
+        if (jogo.fase === 'DUELO_RESULTADO') visao.duelo.resultado = resultadoDoDuelo(jogo.duelo);
+        break;
+      case 'PLACAR':
+        visao.placar = placar(jogo);
+        break;
+      case 'FINAL_RESPONDER':
+        visao.final = { prompt: jogo.final.prompt };
+        visao.esperando = jogo.jogadores.filter((p) => !jogo.final.respostas.has(p)).map((p) => p.id);
+        break;
+      case 'FINAL_VOTO':
+        visao.final = {
+          prompt: jogo.final.prompt,
+          respostas: jogo.final.opcoes.map((autor) => jogo.final.respostas.get(autor)),
+          votaram: jogo.final.votos.size,
+          votantes: jogo.votantesDaFinal.length,
+        };
+        break;
+      case 'PODIO':
+        visao.placar = placar(jogo);
+        visao.final = { prompt: jogo.final.prompt, resultado: resultadoDaFinal(jogo.final) };
+        break;
+      default:
+    }
+    return visao;
   }
 
-  visaoCelular(id) {
+  visaoCelular(id, agora = Date.now()) {
     const { jogo } = this;
-    const { apelido, cor, pontos, plateia } = jogo.pessoa(id);
-    return {
-      codigo: this.codigo,
-      fase: jogo.fase,
-      eu: { apelido, cor, pontos, plateia },
+    const eu = jogo.pessoa(id);
+    const visao = {
+      ...this.#visaoComum(agora),
+      eu: { apelido: eu.apelido, cor: eu.cor, pontos: eu.pontos, plateia: eu.plateia },
       totalJogadores: jogo.jogadores.length,
     };
+    switch (jogo.fase) {
+      case 'RESPONDER': {
+        const minhas = jogo.duelos.filter((duelo) => duelo.autores.includes(eu));
+        const [proxima] = jogo.pendentes(eu);
+        visao.pergunta = proxima
+          ? {
+            id: proxima.id,
+            prompt: proxima.prompt,
+            numero: minhas.length - jogo.pendentes(eu).length + 1,
+            total: minhas.length,
+          }
+          : null;
+        break;
+      }
+      case 'DUELO_VOTO':
+        visao.duelo = {
+          id: jogo.duelo.id,
+          prompt: jogo.duelo.prompt,
+          respostas: jogo.duelo.respostas,
+          souAutor: jogo.duelo.autores.includes(eu),
+          meuVoto: jogo.duelo.votos.get(eu) ?? null,
+        };
+        break;
+      case 'DUELO_RESULTADO': {
+        const lado = jogo.duelo.autores.indexOf(eu);
+        visao.duelo = {
+          id: jogo.duelo.id,
+          prompt: jogo.duelo.prompt,
+          souAutor: lado !== -1,
+          meusPontos: lado === -1 ? null : jogo.duelo.resultado.pontos[lado],
+        };
+        break;
+      }
+      case 'PLACAR':
+      case 'PODIO':
+        visao.colocacao = placar(jogo).find((linha) => linha.id === id) ?? null;
+        break;
+      case 'FINAL_RESPONDER':
+        visao.final = { prompt: jogo.final.prompt, respondi: jogo.final.respostas.has(eu) };
+        break;
+      case 'FINAL_VOTO':
+        visao.final = {
+          prompt: jogo.final.prompt,
+          respostas: jogo.final.opcoes.map((autor) => (
+            { texto: jogo.final.respostas.get(autor), minha: autor === eu }
+          )),
+          podeVotar: jogo.votantesDaFinal.includes(eu),
+          votei: jogo.final.votos.has(eu),
+        };
+        break;
+      default:
+    }
+    return visao;
   }
+}
+
+const cracha = ({ apelido, cor }) => ({ apelido, cor });
+
+function placar(jogo) {
+  return jogo.classificacao().map(({ pessoa, pontos, ganho, posicao }) => (
+    { id: pessoa.id, ...cracha(pessoa), pontos, ganho, posicao }
+  ));
+}
+
+function resultadoDoDuelo({ autores, votos, resultado }) {
+  const eleitores = [[], []];
+  for (const [pessoa, opcao] of votos) eleitores[opcao].push(cracha(pessoa));
+  return { ...resultado, autores: autores.map(cracha), eleitores };
+}
+
+/** Respostas da final, da mais votada para a menos votada. */
+function resultadoDaFinal({ opcoes, respostas, votos }) {
+  const escolhas = [...votos.values()].flat();
+  return opcoes
+    .map((autor, i) => ({
+      texto: respostas.get(autor),
+      autor: cracha(autor),
+      votos: escolhas.filter((escolha) => escolha === i).length,
+    }))
+    .sort((a, b) => b.votos - a.votos);
 }
 
 /** Todas as salas abertas neste servidor. */
 export class Salas {
   #salas = new Map();
   #baralho;
+  #tempos;
 
   /** O baralho é um só para todas as salas: assim nada se repete na mesma noite. */
-  constructor(baralho) {
+  constructor(baralho, tempos) {
     this.#baralho = baralho;
+    this.#tempos = tempos;
   }
 
   criar() {
@@ -113,7 +263,7 @@ export class Salas {
     do {
       codigo = Array.from({ length: TAMANHO_CODIGO }, () => LETRAS[randomInt(LETRAS.length)]).join('');
     } while (this.#salas.has(codigo));
-    const sala = new Sala(codigo, this.#baralho);
+    const sala = new Sala(codigo, this.#baralho, this.#tempos);
     this.#salas.set(codigo, sala);
     return sala;
   }

@@ -57,3 +57,36 @@ export function palco(raiz) {
     tela.atualizar?.(estado);
   };
 }
+
+/**
+ * Relógio da fase. O servidor manda quanto falta e o navegador só faz a contagem,
+ * então não importa se a hora do celular está errada. Todo elemento com
+ * `data-relogio` mostra os segundos; `aoTique` recebe os milissegundos que faltam.
+ */
+export function criarRelogio(aoTique = () => {}) {
+  let fim = null;
+  let parado = null;
+
+  function tique() {
+    const falta = parado ?? (fim === null ? null : Math.max(0, fim - performance.now()));
+    const texto = falta === null ? '' : String(Math.ceil(falta / 1000));
+    for (const no of document.querySelectorAll('[data-relogio]')) {
+      if (no.textContent !== texto) no.textContent = texto;
+      no.classList.toggle('acabando', falta !== null && falta <= 10_000);
+    }
+    aoTique(parado === null ? falta : null);
+  }
+  setInterval(tique, 200);
+
+  return {
+    ajustar({ restante, pausado }) {
+      parado = pausado ? restante : null;
+      fim = restante === null ? null : performance.now() + restante;
+      tique();
+    },
+  };
+}
+
+export function numero(valor) {
+  return valor.toLocaleString('pt-BR');
+}

@@ -64,3 +64,6 @@ Fases, controladas só pelo servidor:
 - **Etapa 2:** a fase espera todo mundo que está na sala, mesmo quem caiu, até o fim do relógio. Se alguém foi embora, o anfitrião expulsa. Quem é expulso perde as respostas que ainda não apareceram, e pode entrar de novo.
 - **Etapa 2:** durante a pausa ninguém responde nem vota. Se sobrar menos de 2 jogadores, a partida volta ao lobby.
 - **Etapa 2:** `server/baralho.js` sorteia os prompts sem repetir. É um só para todas as salas e dura enquanto o servidor estiver aberto.
+- **Etapa 3:** na votação, a TV mostra só a quantidade de votos. Mostrar quem falta votar entregaria os autores por eliminação.
+- **Etapa 3:** quando o tempo está acabando, o celular envia sozinho o que já foi escrito (ou os 3 votos já escolhidos).
+- **Etapa 3:** a hora do celular não importa. O servidor manda quanto falta e o navegador só conta.

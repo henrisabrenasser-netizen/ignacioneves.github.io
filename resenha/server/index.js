@@ -48,6 +48,7 @@ const salas = new Salas(new Baralho(PROMPTS));
 
 io.on('connection', (socket) => {
   let sala = null;
+  let meuId = null; // null enquanto for uma TV
 
   /** Liga um evento a uma ação e devolve o resultado (ou o erro) a quem pediu. */
   function ao(evento, acao) {
@@ -66,6 +67,7 @@ io.on('connection', (socket) => {
   function sairDaSala() {
     const anterior = sala;
     sala = null;
+    meuId = null;
     if (!anterior) return;
     anterior.desconectar(socket);
     salas.apagarSeAbandonada(anterior);
@@ -89,16 +91,40 @@ io.on('connection', (socket) => {
     sairDaSala();
     const entrada = destino.entrar(apelido, socket);
     sala = destino;
+    meuId = entrada.id;
     return { codigo: sala.codigo, token: entrada.token };
   });
 
   ao('jogador:voltar', ({ codigo, token }) => {
     const destino = salas.achar(codigo);
     sairDaSala();
-    destino.voltar(token, socket);
+    meuId = destino.voltar(token, socket).id;
     sala = destino;
     return { codigo: sala.codigo };
   });
+
+  /** Ação que só a TV pode fazer. */
+  function aoComandar(evento, acao) {
+    ao(evento, (dados) => {
+      if (!sala || meuId) throw new ErroDeJogo('Só a TV pode fazer isso.');
+      sala.agir((jogo, agora) => acao(jogo, agora, dados));
+    });
+  }
+
+  /** Ação de quem está jogando pelo celular. */
+  function aoJogar(evento, acao) {
+    ao(evento, (dados) => {
+      if (!sala || !meuId) throw new ErroDeJogo('Você não está nesta sala.');
+      sala.agir((jogo, agora) => acao(jogo, agora, dados));
+    });
+  }
+
+  aoComandar('tv:comecar', (jogo, agora) => jogo.comecar(agora));
+
+  aoJogar('jogador:responder', (jogo, agora, { duelo, texto }) => jogo.responder(meuId, duelo, texto, agora));
+  aoJogar('jogador:votar', (jogo, agora, { duelo, opcao }) => jogo.votar(meuId, duelo, opcao, agora));
+  aoJogar('jogador:responderFinal', (jogo, agora, { texto }) => jogo.responderFinal(meuId, texto, agora));
+  aoJogar('jogador:votarFinal', (jogo, agora, { escolhas }) => jogo.votarFinal(meuId, escolhas, agora));
 
   socket.on('disconnect', sairDaSala);
 });

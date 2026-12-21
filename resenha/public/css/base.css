@@ -31,3 +31,9 @@ button:disabled { cursor: default; opacity: 0.5; }
   background: #b3261e;
   text-align: center;
 }
+
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.relogio { min-width: 2ch; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; }
+.relogio.acabando { color: #ff8787; }
+.prompt { font-weight: 800; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+.resposta, .opcao { overflow-wrap: anywhere; }
