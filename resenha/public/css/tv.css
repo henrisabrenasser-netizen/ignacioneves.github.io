@@ -1,0 +1,15 @@
+/* A TV é lida do sofá: 1rem acompanha o tamanho da tela. */
+html { font-size: min(1.25vw, 2.2vh); }
+main { min-height: 100vh; display: grid; padding: 3rem; }
+
+.lobby { display: grid; grid-template-columns: 24rem 1fr; gap: 4rem; align-items: center; }
+.convite { display: grid; gap: 1.2rem; text-align: center; }
+.convite h1 { font-size: 5rem; }
+.qr { width: 100%; border-radius: 1rem; }
+.endereco { font-size: 1.6rem; overflow-wrap: anywhere; }
+.codigo { font-size: 6rem; font-weight: 800; letter-spacing: 0.15em; line-height: 1; margin-right: -0.15em; }
+.chegada h2 { font-size: 3rem; }
+.pessoas { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
+.pessoa { padding: 0.4em 0.8em; border-radius: 0.5em; background: var(--cor); color: #111; font-size: 2.6rem; font-weight: 700; }
+.pessoa.ausente { opacity: 0.45; }
+.plateia { margin-top: 2rem; font-size: 1.8rem; }

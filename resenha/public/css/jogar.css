@@ -1,0 +1,19 @@
+main { min-height: 100vh; min-height: 100dvh; display: grid; padding: 1.5rem; max-width: 32rem; margin: 0 auto; }
+main > * { align-self: center; }
+
+.entrar { display: grid; gap: 0.5rem; }
+.entrar h1 { font-size: 3.5rem; text-align: center; margin-bottom: 1rem; }
+label { font-size: 1.1rem; font-weight: 600; margin-top: 0.75rem; }
+input {
+  width: 100%; padding: 0.6em; border: 0; border-radius: 0.6rem;
+  font: inherit; font-size: 1.6rem; color: #111; background: #fff;
+}
+#codigo { text-transform: uppercase; letter-spacing: 0.3em; text-align: center; font-weight: 800; }
+button {
+  width: 100%; min-height: 3.5rem; margin-top: 0.5rem; padding: 0.6em; border: 0; border-radius: 0.6rem;
+  background: #ffd43b; color: #111; font-size: 1.4rem; font-weight: 800;
+}
+.erro { min-height: 1.5em; color: #ffb4ab; font-weight: 600; }
+.espera { display: grid; gap: 1.5rem; text-align: center; font-size: 1.25rem; line-height: 1.4; }
+.espera h1 { font-size: 2.6rem; }
+.cracha { justify-self: center; padding: 0.3em 0.8em; border-radius: 0.5em; background: var(--cor); color: #111; font-size: 2rem; font-weight: 800; }

@@ -52,3 +52,7 @@ Fases, controladas só pelo servidor:
 ## Decisões fora do plano
 - **Etapa 0:** o projeto fica em `resenha/`, dentro do repositório do site, que já existia. Por isso não houve `git init`. Nada fora desta pasta deve ser alterado.
 - **Etapa 0:** o jogo precisa do servidor Node, então não funciona pelo GitHub Pages, que só serve arquivos estáticos.
+- **Etapa 1:** o código da sala não usa vogais (para não formar palavras) nem letras fáceis de confundir.
+- **Etapa 1:** apelido tem até 12 letras. "Zé", "ze" e "ZÉ" contam como o mesmo apelido.
+- **Etapa 1:** quem entra com a partida em andamento é plateia até a próxima partida. As 12 primeiras pessoas a chegar jogam.
+- **Etapa 1:** `server/endereco.js` escolhe o IP do Wi-Fi e ignora placas virtuais. `PUBLIC_URL` troca o endereço do QR.
