@@ -1,0 +1,54 @@
+# Resenha
+
+Party game de respostas e votação para 3 a 12 pessoas. O PC ligado na TV mostra a partida e cada um joga pelo navegador do celular. A especificação completa está em `PLANO.md`; em caso de dúvida, ela manda.
+
+## Como trabalhar aqui
+- Responder em português. Textos do jogo, comentários e nomes no código também em português.
+- Seguir as etapas da seção 8 do `PLANO.md` em ordem. Ao fim de cada uma: rodar os testes, fazer um commit, mostrar como conferir e **esperar o "ok"** antes da próxima.
+- Onde o plano não decidir algo, escolher a opção mais simples, avisar e anotar em "Decisões fora do plano".
+- Nome, textos e visual são próprios. Não copiar nada da Jackbox.
+
+## Comandos
+- `npm install`: instala as dependências (só na primeira vez)
+- `npm start`: sobe o servidor em http://localhost:3000 (`PORT` muda a porta)
+- `npm test`: roda os testes
+
+## Tecnologia
+- Node.js 22 ou mais novo, com módulos ES (`import`), Express e Socket.IO.
+- HTML, CSS e JavaScript puros no navegador, sem etapa de build.
+- Estado em memória: sem banco de dados e sem login.
+- `qrcode` para o QR da sala. Testes com `node:test`.
+
+## Organização
+- `server/index.js`: rede (Express e Socket.IO)
+- `server/sala.js`: salas e jogadores
+- `server/jogo.js`: máquina de estados, lógica pura, sem rede nem relógio próprio
+- `server/pontuacao.js`: cálculo dos pontos, lógica pura
+- `public/`: `tv.html` (rota `/`), `jogar.html` (rota `/jogar`), `css/`, `js/`
+- `data/prompts.json`, `scripts/bots.js`, `tests/`
+
+Os arquivos aparecem na etapa em que são necessários.
+
+## Regras do jogo
+- 3 a 12 jogadores. Quem passar disso é plateia e só vota.
+- Rodadas 1 e 2: jogadores embaralhados em círculo; o prompt `i` vai para `i` e `i+1`, então cada um responde 2. São 90 s para responder, até 80 caracteres.
+- Um duelo por vez, com respostas anônimas. Todos votam menos os dois autores, em 20 s. Depois revela autores, votos e pontos.
+- Final: todos respondem o mesmo prompt e cada um distribui 3 votos, nunca em si.
+- A fase avança assim que todos responderem ou votarem.
+- Pontos do duelo: 1000 × (votos recebidos ÷ votos totais). A rodada 2 vale o dobro.
+- Unanimidade com pelo menos 3 votos: +500. Final: 500 por voto.
+- Sem resposta: o adversário ganha 500 fixos. Se os dois falharem, pula o duelo.
+
+Fases, controladas só pelo servidor:
+`LOBBY → RESPONDER → DUELO_VOTO → DUELO_RESULTADO → PLACAR → (rodada 2) → FINAL_RESPONDER → FINAL_VOTO → PODIO`
+
+## Cuidados obrigatórios
+- Nunca enviar ao cliente a autoria das respostas antes da revelação.
+- Validar tudo no servidor: tamanho, voto duplicado, voto em si mesmo, fase errada.
+- Texto de jogador entra na página com `textContent`, nunca com `innerHTML`.
+- Quem recarregar ou bloquear o celular volta com os mesmos pontos (ID no `localStorage`).
+- Apelidos repetidos não são aceitos.
+
+## Decisões fora do plano
+- **Etapa 0:** o projeto fica em `resenha/`, dentro do repositório do site, que já existia. Por isso não houve `git init`. Nada fora desta pasta deve ser alterado.
+- **Etapa 0:** o jogo precisa do servidor Node, então não funciona pelo GitHub Pages, que só serve arquivos estáticos.

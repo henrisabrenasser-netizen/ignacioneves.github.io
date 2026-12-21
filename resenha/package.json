@@ -1,0 +1,19 @@
+{
+  "name": "resenha",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Party game de respostas e votação: a TV mostra a partida, cada um joga pelo celular.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
+  }
+}
