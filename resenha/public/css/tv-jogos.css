@@ -51,9 +51,11 @@
 .escolha { grid-template-rows: auto 7rem minmax(0, 1fr); }
 .cena-cao { grid-template-rows: auto 7rem minmax(0, 1fr); }
 .revelacao { display: grid; grid-template-rows: minmax(0, 1fr) 4.4rem 5rem; justify-items: center; gap: 1rem; min-height: 0; padding-top: 0.8rem; }
-.revelacao .cartaz { width: 58rem; --giro: -1deg; transform: rotate(-1deg); animation: colar 0.35s ease-out; }
+.revelacao .cartaz { width: 68rem; padding-inline: 12rem; --giro: -1deg; transform: rotate(-1deg); animation: colar 0.35s ease-out; }
 .revelacao .verdade { --fundo: linear-gradient(180deg, #fff6dc 0 30%, #9ff0b5); }
-.revelacao .carimbo { top: auto; bottom: -2.4rem; right: -6.5rem; font-size: 6rem; }
+/* A margem do cartaz é o lugar do carimbo, para ele nunca cobrir a resposta. */
+.revelacao .carimbo { top: auto; bottom: -2.4rem; right: -4rem; font-size: 5.6rem; }
+.revelacao .carimbo.verde { bottom: -2.8rem; right: -4.6rem; font-size: 3.8rem; }
 .abertura { grid-row: 1 / -1; align-self: center; font-family: var(--fonte-cartaz); font-size: 8rem; text-transform: uppercase; animation: balancar 0.5s ease-in-out infinite; }
 .quem-caiu { display: flex; align-items: center; gap: 1.4rem; font-size: 2rem; font-weight: 700; }
 .quem-caiu .carinha { width: 4.2rem; }
