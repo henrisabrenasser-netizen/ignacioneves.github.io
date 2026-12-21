@@ -4,8 +4,10 @@ const MAX_APELIDO = 12;
 const MAX_RESPOSTA = 80;
 const VOTOS_NA_FINAL = 3;
 
-const socket = io();
-const mostrar = palco(document.querySelector('main'));
+const socket = io({ reconnectionDelayMax: 2000 });
+const principal = document.querySelector('main');
+const pausa = document.querySelector('#pausa');
+const mostrar = palco(principal);
 // Quando o tempo está acabando, o que já foi escrito ou escolhido é enviado sozinho.
 let enviarNoFim = null;
 const relogio = criarRelogio((falta) => {
@@ -270,12 +272,24 @@ function desenhar(estado) {
   const [nome, tela] = escolherTela(estado);
   mostrar(`${estado.codigo} ${estado.partida} ${nome}`, tela, estado);
   relogio.ajustar(estado);
+  // Em pausa o formulário fica atrás do aviso, com o texto intacto.
+  pausa.hidden = !estado.pausado;
+  principal.inert = estado.pausado;
 }
 
 // --- Conexão ---
 
+function esquecerSala(mensagem) {
+  sessao = { apelido: sessao?.apelido };
+  memoria.gravar('resenha.jogador', sessao);
+  pedirEntrada(mensagem);
+}
+
 function pedirEntrada(mensagem) {
   ultimoEstado = null;
+  pausa.hidden = true;
+  principal.inert = false;
+  relogio.ajustar({ restante: null, pausado: false });
   mostrar(`entrar ${mensagem ?? ''}`, telaEntrar, { mensagem });
 }
 
@@ -287,11 +301,11 @@ socket.on('connect', async () => {
     return;
   }
   const resposta = await pedir(socket, 'jogador:voltar', sessao);
-  if (resposta.ok) return;
-  sessao = { apelido: sessao.apelido };
-  memoria.gravar('resenha.jogador', sessao);
-  pedirEntrada(resposta.erro);
+  // Se caiu de novo no meio do pedido, a próxima conexão tenta outra vez.
+  if (resposta.ok || !socket.connected) return;
+  esquecerSala(resposta.erro);
 });
+socket.on('expulso', () => esquecerSala('O anfitrião tirou você da sala. Se foi sem querer, entre de novo.'));
 socket.on('disconnect', () => { aviso.textContent = 'Sem conexão. Tentando voltar...'; });
 
 let ultimoEstado = null;
@@ -299,3 +313,15 @@ socket.on('estado', (estado) => {
   ultimoEstado = estado;
   if (sessao?.token) desenhar(estado);
 });
+
+// Ao desbloquear o celular, a conexão antiga costuma estar morta sem o navegador saber.
+// Refazer na hora é mais rápido do que esperar ele perceber.
+let escondidoEm = 0;
+function reconectar() {
+  if (!socket.connected || Date.now() - escondidoEm > 5000) socket.disconnect().connect();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) escondidoEm = Date.now();
+  else reconectar();
+});
+window.addEventListener('pageshow', (evento) => { if (evento.persisted) reconectar(); });

@@ -1,6 +1,6 @@
 import { criarRelogio, el, memoria, numero, palco, pedir } from './comum.js';
 
-const socket = io();
+const socket = io({ reconnectionDelayMax: 2000 });
 const mostrar = palco(document.querySelector('main'));
 const relogio = criarRelogio();
 const aviso = document.querySelector('#aviso');
@@ -186,6 +186,40 @@ function telaPodio({ placar, final }) {
   };
 }
 
+// --- Controles do anfitrião ---
+
+const controles = document.querySelector('#controles');
+const janela = document.querySelector('#jogadores');
+const pausa = document.querySelector('#pausa');
+
+const botaoPausar = el('button', {
+  onclick: () => comandar(ultimoEstado.pausado ? 'tv:continuar' : 'tv:pausar'),
+});
+const botaoPular = el('button', {
+  onclick: () => comandar('tv:pular', { passo: ultimoEstado.passo }),
+}, 'Pular');
+const botaoJogadores = el('button', { onclick: () => janela.showModal() }, 'Jogadores');
+const botaoDeNovo = el('button', { class: 'destaque', onclick: () => comandar('tv:denovo') }, 'Jogar de novo');
+controles.append(botaoDeNovo, botaoPausar, botaoPular, botaoJogadores);
+
+function atualizarControles({ fase, duracao, pausado, pessoas }) {
+  botaoPausar.hidden = duracao === null;
+  botaoPular.hidden = duracao === null;
+  botaoDeNovo.hidden = fase !== 'PODIO';
+  botaoPausar.textContent = pausado ? 'Continuar' : 'Pausar';
+  pausa.hidden = !pausado;
+
+  janela.querySelector('ul').replaceChildren(...pessoas.map((p) => el('li', {},
+    el('span', {}, p.apelido),
+    el('span', { class: 'situacao' }, [p.plateia && 'plateia', !p.conectado && 'sem conexão'].filter(Boolean).join(', ')),
+    el('button', {
+      onclick: () => {
+        if (confirm(`Expulsar ${p.apelido} da sala?`)) comandar('tv:expulsar', { id: p.id });
+      },
+    }, 'Expulsar'))));
+  janela.querySelector('.ninguem').hidden = pessoas.length > 0;
+}
+
 function desenhar(estado) {
   const { fase, partida, rodada } = estado;
   const [nome, tela] = {
@@ -200,6 +234,7 @@ function desenhar(estado) {
   }[fase];
   mostrar(`${estado.codigo} ${partida} ${nome}`, tela, estado);
   relogio.ajustar(estado);
+  atualizarControles(estado);
 }
 
 // --- Conexão ---
@@ -211,6 +246,7 @@ socket.on('estado', (estado) => {
 });
 
 socket.on('connect', async () => {
+  convite = null; // se o servidor reiniciou, a sala e o QR são outros
   const resposta = await pedir(socket, 'tv:abrir', memoria.ler('resenha.tv') ?? {});
   aviso.textContent = resposta.ok ? '' : resposta.erro;
   if (!resposta.ok) return;

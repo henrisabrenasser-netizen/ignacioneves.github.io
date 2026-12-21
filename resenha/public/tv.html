@@ -10,6 +10,14 @@
 <body class="tv">
   <p id="aviso" role="status"></p>
   <main></main>
+  <div id="pausa" hidden><p>Pausa</p></div>
+  <nav id="controles" aria-label="Controles do anfitrião"></nav>
+  <dialog id="jogadores">
+    <h2>Jogadores</h2>
+    <p class="ninguem">Ninguém entrou ainda.</p>
+    <ul></ul>
+    <form method="dialog"><button>Fechar</button></form>
+  </dialog>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/js/tv.js"></script>
 </body>

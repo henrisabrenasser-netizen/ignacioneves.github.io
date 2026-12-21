@@ -71,3 +71,7 @@ Fases, controladas só pelo servidor:
 - **Etapa 3:** quando o tempo está acabando, o celular envia sozinho o que já foi escrito (ou os 3 votos já escolhidos).
 - **Etapa 3:** a hora do celular não importa. O servidor manda quanto falta e o navegador só conta.
 - **Etapa 4:** o script de bots também entra numa sala aberta, para dar para testar a TV sozinho.
+- **Etapa 5:** o rascunho da resposta também fica no `localStorage`, então recarregar o celular não apaga o que estava sendo escrito.
+- **Etapa 5:** ao desbloquear o celular, a conexão é refeita na hora, porque a antiga costuma estar morta sem o navegador perceber.
+- **Etapa 5:** "Jogar de novo" aparece no pódio e volta ao lobby com as mesmas pessoas e os pontos zerados.
+- **Etapa 5:** se o servidor for fechado, a sala acaba (estado em memória). A TV abre uma sala nova e os celulares voltam para a entrada.

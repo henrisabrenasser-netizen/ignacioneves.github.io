@@ -110,3 +110,74 @@ test('celular não comanda a partida e TV não joga', { timeout: 10_000 }, async
   assert.match((await tv.pedir('jogador:votar', { duelo: '1.1.1', opcao: 0 })).erro, /não está nesta sala/);
   assert.match((await ana.pedir('jogador:responder', null)).erro, /Não dá para fazer isso agora/);
 });
+
+/** TV e `total` celulares com a partida começada. */
+async function partida(total) {
+  const tv = await ligar();
+  const { codigo } = await tv.pedir('tv:abrir', {});
+  const celulares = [];
+  for (let i = 0; i < total; i += 1) {
+    const celular = await ligar();
+    const { token } = await celular.pedir('jogador:entrar', { codigo, apelido: `Pessoa ${i}` });
+    Object.assign(celular, { token, apelido: `Pessoa ${i}` });
+    celulares.push(celular);
+  }
+  assert.equal((await tv.pedir('tv:comecar', {})).ok, true);
+  await Promise.all(celulares.map((c) => c.esperar((e) => e.fase === 'RESPONDER')));
+  return { tv, codigo, celulares };
+}
+
+test('cair e voltar no meio da partida não perde nada', { timeout: 10_000 }, async () => {
+  const { tv, codigo, celulares: [ana] } = await partida(3);
+  const primeira = ana.estado.pergunta;
+  await ana.pedir('jogador:responder', { duelo: primeira.id, texto: 'respondi antes de cair' });
+  await ana.esperar((e) => e.pergunta?.id !== primeira.id);
+  const segunda = ana.estado.pergunta;
+  ana.close();
+  await tv.esperar((e) => e.pessoas.some((p) => !p.conectado));
+
+  const volta = await ligar();
+  assert.equal((await volta.pedir('jogador:voltar', { codigo, token: ana.token })).ok, true);
+  await volta.esperar(() => true);
+  assert.equal(volta.estado.eu.apelido, 'Pessoa 0');
+  assert.deepEqual(volta.estado.pergunta, segunda);
+  const { pessoas } = await tv.esperar((e) => e.pessoas.every((p) => p.conectado));
+  assert.equal(pessoas.length, 3);
+});
+
+test('controles da TV: pausar, continuar, pular e expulsar', { timeout: 10_000 }, async () => {
+  const { tv, codigo, celulares } = await partida(4);
+  const [ana] = celulares;
+
+  await tv.pedir('tv:pausar');
+  await ana.esperar((e) => e.pausado);
+  const parado = ana.estado.restante;
+  const recusa = await ana.pedir('jogador:responder', { duelo: ana.estado.pergunta.id, texto: 'oi' });
+  assert.match(recusa.erro, /em pausa/);
+  await tv.pedir('tv:continuar');
+  await ana.esperar((e) => !e.pausado);
+  assert.ok(Math.abs(ana.estado.restante - parado) < 100);
+
+  const alvo = tv.estado.pessoas.find((p) => p.apelido === 'Pessoa 3');
+  const avisado = once(celulares[3], 'expulso');
+  assert.equal((await tv.pedir('tv:expulsar', { id: alvo.id })).ok, true);
+  await avisado;
+  await tv.esperar((e) => e.pessoas.length === 3);
+  assert.match((await celulares[3].pedir('jogador:voltar', { codigo, token: celulares[3].token })).erro, /Entre de novo/);
+  assert.equal((await tv.pedir('tv:expulsar', { id: alvo.id })).ok, false);
+  assert.equal((await tv.pedir('tv:expulsar', null)).ok, false);
+
+  // Ninguém respondeu: pular leva direto ao placar.
+  await tv.pedir('tv:pular', { passo: tv.estado.passo });
+  await tv.esperar((e) => e.fase === 'PLACAR');
+  for (const comando of ['tv:pausar', 'tv:pular', 'tv:expulsar', 'tv:denovo']) {
+    assert.match((await ana.pedir(comando, { id: alvo.id })).erro, /Só a TV/);
+  }
+  while (tv.estado.fase !== 'PODIO') {
+    const { passo } = tv.estado;
+    await tv.pedir('tv:pular', { passo });
+    await tv.esperar((e) => e.passo !== passo);
+  }
+  assert.equal((await tv.pedir('tv:denovo')).ok, true);
+  await tv.esperar((e) => e.fase === 'LOBBY');
+});

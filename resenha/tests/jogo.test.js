@@ -343,3 +343,13 @@ test('o máximo do relógio com 11 jogadores fica em até 30 minutos', () => {
   }
   assert.ok(agora <= 30 * 60_000, `${agora / 60_000} minutos`);
 });
+
+test('pular com clique atrasado não pula a fase seguinte', () => {
+  const jogo = emVotacao(4);
+  const visto = jogo.passo;
+  votarTodos(jogo);
+  jogo.pular(0, visto);
+  assert.equal(jogo.fase, 'DUELO_RESULTADO');
+  jogo.pular(0, jogo.passo);
+  assert.equal(jogo.fase, 'DUELO_VOTO');
+});

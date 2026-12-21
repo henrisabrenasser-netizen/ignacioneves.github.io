@@ -58,6 +58,13 @@ export class Sala {
     this.transmitir();
   }
 
+  expulsar(id) {
+    this.agir((jogo, agora) => jogo.remover(id, agora));
+    const [token, registro] = [...this.#porToken].find(([, p]) => p.id === id);
+    this.#porToken.delete(token);
+    for (const conexao of registro.conexoes) conexao.emit('expulso');
+  }
+
   // --- Partida ---
 
   /** Aplica uma ação ao jogo, acerta o despertador da fase e atualiza todas as telas. */
@@ -83,7 +90,7 @@ export class Sala {
     const paraTv = this.#tvs.size > 0 ? this.visaoTv(agora) : null;
     for (const tv of this.#tvs) tv.emit('estado', paraTv);
     for (const { id, conexoes } of this.#porToken.values()) {
-      if (conexoes.size === 0) continue;
+      if (conexoes.size === 0 || !this.jogo.pessoa(id)) continue;
       const visao = this.visaoCelular(id, agora);
       for (const conexao of conexoes) conexao.emit('estado', visao);
     }
@@ -110,6 +117,7 @@ export class Sala {
     const { jogo } = this;
     const visao = {
       ...this.#visaoComum(agora),
+      passo: jogo.passo,
       minimo: MIN_JOGADORES,
       pessoas: jogo.pessoas.map(({ id, apelido, cor, pontos, plateia }) => (
         { id, apelido, cor, pontos, plateia, conectado: this.#conectado(id) }

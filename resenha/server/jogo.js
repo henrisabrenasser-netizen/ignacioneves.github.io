@@ -54,6 +54,7 @@ export class Jogo {
   fase = 'LOBBY';
   partida = 0; // conta as partidas da sala, para nada de uma se confundir com a outra
   rodada = 0;
+  passo = 0; // muda a cada troca de fase
 
   /** Todas as pessoas da sala, por ordem de chegada: { id, apelido, cor, pontos, plateia }. */
   pessoas = [];
@@ -214,10 +215,14 @@ export class Jogo {
     this.#avancarSeTodosForam(agora); // alguém pode ter sido expulso durante a pausa
   }
 
-  /** Encerra a fase atual na hora, valendo o que já foi respondido ou votado. */
-  pular(agora) {
+  /**
+   * Encerra a fase atual na hora, valendo o que já foi respondido ou votado.
+   * `passoVisto` é a fase que estava na tela no clique: se ela já acabou sozinha,
+   * o clique não pula a seguinte por engano.
+   */
+  pular(agora, passoVisto = this.passo) {
     if (this.duracao === null) throw new ErroDeJogo('Não há o que pular agora.');
-    this.#avancar(agora);
+    if (passoVisto === this.passo) this.#avancar(agora);
   }
 
   jogarDeNovo() {
@@ -282,6 +287,7 @@ export class Jogo {
 
   #mudarFase(fase, agora) {
     this.fase = fase;
+    this.passo += 1;
     this.#restanteNaPausa = null;
     this.prazo = this.duracao === null ? null : agora + this.duracao;
   }

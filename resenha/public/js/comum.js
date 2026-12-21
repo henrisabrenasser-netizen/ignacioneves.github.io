@@ -18,6 +18,7 @@ export function el(tag, atributos = {}, ...filhos) {
 
 /** Envia uma ação e devolve { ok, erro, ... }. Sem resposta em 5 s, avisa. */
 export async function pedir(socket, evento, dados = {}) {
+  if (!socket.connected) return { ok: false, erro: 'Sem conexão. Tentando voltar...' };
   try {
     return await socket.timeout(5000).emitWithAck(evento, dados);
   } catch {

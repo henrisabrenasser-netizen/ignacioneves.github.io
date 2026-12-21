@@ -109,10 +109,10 @@ io.on('connection', (socket) => {
   });
 
   /** Ação que só a TV pode fazer. */
-  function aoComandar(evento, acao) {
+  function aoComandar(evento, comando) {
     ao(evento, (dados) => {
       if (!sala || meuId) throw new ErroDeJogo('Só a TV pode fazer isso.');
-      sala.agir((jogo, agora) => acao(jogo, agora, dados));
+      comando(sala, dados);
     });
   }
 
@@ -124,7 +124,12 @@ io.on('connection', (socket) => {
     });
   }
 
-  aoComandar('tv:comecar', (jogo, agora) => jogo.comecar(agora));
+  aoComandar('tv:comecar', (s) => s.agir((jogo, agora) => jogo.comecar(agora)));
+  aoComandar('tv:pausar', (s) => s.agir((jogo, agora) => jogo.pausar(agora)));
+  aoComandar('tv:continuar', (s) => s.agir((jogo, agora) => jogo.continuar(agora)));
+  aoComandar('tv:pular', (s, { passo }) => s.agir((jogo, agora) => jogo.pular(agora, passo)));
+  aoComandar('tv:denovo', (s) => s.agir((jogo) => jogo.jogarDeNovo()));
+  aoComandar('tv:expulsar', (s, { id }) => s.expulsar(id));
 
   aoJogar('jogador:responder', (jogo, agora, { duelo, texto }) => jogo.responder(meuId, duelo, texto, agora));
   aoJogar('jogador:votar', (jogo, agora, { duelo, opcao }) => jogo.votar(meuId, duelo, opcao, agora));
