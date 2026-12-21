@@ -26,6 +26,7 @@ if (!Number.isInteger(total) || total < 1 || total > 40) {
 const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)];
 const esperar = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 const problemas = [];
+const velocidade = Number(process.env.VELOCIDADE) || 20;
 
 async function ligar(base) {
   const socket = io(base, { forceNew: true });
@@ -104,7 +105,7 @@ async function visitar() {
 /** Partida inteira com servidor e TV próprios. Termina com erro se algo sair do esperado. */
 async function partidaSozinha() {
   const servidor = spawn(process.execPath, [fileURLToPath(new URL('../server/index.js', import.meta.url))], {
-    env: { ...process.env, PORT: '0', VELOCIDADE: process.env.VELOCIDADE ?? '20' },
+    env: { ...process.env, PORT: '0', VELOCIDADE: String(velocidade) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   process.on('exit', () => servidor.kill());
@@ -143,7 +144,8 @@ async function partidaSozinha() {
     process.exit(1);
   }
 
-  const travou = esperar(120_000).then(() => { throw new Error(`a partida travou em ${ultimo}`); });
+  const limite = Math.max(60_000, 30 * 60_000 / velocidade);
+  const travou = esperar(limite).then(() => { throw new Error(`a partida travou em ${ultimo}`); });
   const { placar, final } = await Promise.race([fim, travou]);
 
   const jogadores = Math.min(total, 12);

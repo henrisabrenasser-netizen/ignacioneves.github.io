@@ -4,7 +4,8 @@ Party game de respostas e votação para 3 a 12 pessoas. O PC ligado na TV mostr
 
 ## Como trabalhar aqui
 - Responder em português. Textos do jogo, comentários e nomes no código também em português.
-- Seguir as etapas da seção 8 do `PLANO.md` em ordem. Ao fim de cada uma: rodar os testes, fazer um commit, mostrar como conferir e **esperar o "ok"** antes da próxima.
+- As etapas 0 a 8 do `PLANO.md` estão prontas. As ideias da seção "Depois" só entram se forem pedidas.
+- Em mudanças novas: rodar `npm test` e `npm run bots -- 11`, fazer um commit e mostrar como conferir.
 - Onde o plano não decidir algo, escolher a opção mais simples, avisar e anotar em "Decisões fora do plano".
 - Nome, textos e visual são próprios. Não copiar nada da Jackbox.
 
@@ -24,13 +25,13 @@ Party game de respostas e votação para 3 a 12 pessoas. O PC ligado na TV mostr
 
 ## Organização
 - `server/index.js`: rede (Express e Socket.IO)
-- `server/sala.js`: salas e jogadores
+- `server/sala.js`: salas, conexões e o que cada tela pode ver (`visaoTv` e `visaoCelular`)
 - `server/jogo.js`: máquina de estados, lógica pura, sem rede nem relógio próprio
 - `server/pontuacao.js`: cálculo dos pontos, lógica pura
-- `public/`: `tv.html` (rota `/`), `jogar.html` (rota `/jogar`), `css/`, `js/`
+- `server/baralho.js`: sorteio dos prompts sem repetir
+- `server/endereco.js`: endereço que vai no QR
+- `public/`: `tv.html` (rota `/`), `jogar.html` (rota `/jogar`), `css/`, `js/` (`comum.js` serve às duas telas, `sons.js` só à TV), `fonts/`
 - `data/prompts.json`, `scripts/bots.js`, `tests/`
-
-Os arquivos aparecem na etapa em que são necessários.
 
 ## Regras do jogo
 - 3 a 12 jogadores. Quem passar disso é plateia e só vota.

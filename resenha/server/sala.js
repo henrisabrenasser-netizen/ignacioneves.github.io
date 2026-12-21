@@ -14,6 +14,7 @@ const VALIDADE_SALA_VAZIA = 2 * 60 * 60 * 1000;
  */
 export class Sala {
   chave = randomUUID(); // só a TV que criou a sala conhece
+  faxina = null; // relógio que apaga a sala abandonada
   #tvs = new Set();
   #alarme = null;
   #porToken = new Map(); // token secreto do celular -> { id, conexoes }
