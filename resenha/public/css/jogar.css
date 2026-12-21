@@ -1,35 +1,53 @@
-main { min-height: 100vh; min-height: 100dvh; display: grid; padding: 1.5rem; max-width: 32rem; margin: 0 auto; }
-main > * { align-self: center; }
+:root { --rodape: calc(3.4rem + env(safe-area-inset-bottom)); }
+main { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; max-width: 32rem; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 1.25rem 1.25rem calc(var(--rodape) + 1rem); }
+
+label:not(.prompt) { margin-top: 0.75rem; font-size: 1.1rem; font-weight: 700; }
+input, textarea {
+  width: 100%; padding: 0.6em; border: 0; border-radius: 0; appearance: none;
+  background: var(--papel); color: var(--tinta); font: inherit; font-size: 1.5rem; resize: none;
+}
+button {
+  width: 100%; min-height: 3.5rem; padding: 0.4em 0.6em; border: 0;
+  background: #ffd400; color: var(--tinta); font-family: var(--fonte-cartaz); font-size: 1.9rem; line-height: 1.1;
+  touch-action: manipulation;
+}
+button:disabled { opacity: 0.45; }
+button:active:not(:disabled) { transform: scale(0.98); }
+.erro { color: #ffc2cf; font-weight: 700; }
+.erro:empty { display: none; }
 
 .entrar { display: grid; gap: 0.5rem; }
-.entrar h1 { font-size: 3.5rem; text-align: center; margin-bottom: 1rem; }
-label { font-size: 1.1rem; font-weight: 600; margin-top: 0.75rem; }
-input {
-  width: 100%; padding: 0.6em; border: 0; border-radius: 0.6rem;
-  font: inherit; font-size: 1.6rem; color: #111; background: #fff;
-}
-#codigo { text-transform: uppercase; letter-spacing: 0.3em; text-align: center; font-weight: 800; }
-button {
-  width: 100%; min-height: 3.5rem; margin-top: 0.5rem; padding: 0.6em; border: 0; border-radius: 0.6rem;
-  background: #ffd43b; color: #111; font-size: 1.4rem; font-weight: 800;
-}
-.erro { min-height: 1.5em; color: #ffb4ab; font-weight: 600; }
-.espera { display: grid; gap: 1.5rem; text-align: center; font-size: 1.25rem; line-height: 1.4; }
-.espera h1 { font-size: 2.6rem; }
-.cracha { justify-self: center; padding: 0.3em 0.8em; border-radius: 0.5em; background: var(--cor); color: #111; font-size: 2rem; font-weight: 800; }
-textarea { width: 100%; padding: 0.6em; border: 0; border-radius: 0.6rem; font: inherit; font-size: 1.5rem; color: #111; background: #fff; resize: none; }
-.topo { font-size: 1.1rem; font-weight: 600; }
-.topo .relogio { font-size: 2rem; }
-.prompt { font-size: 1.7rem; }
-.escrever, .voto { display: grid; gap: 0.75rem; }
-main > .escrever, main > .voto { align-self: start; }
-.contador { text-align: right; opacity: 0.8; }
-.opcao { min-height: 5rem; background: #fff; font-size: 1.35rem; }
-.opcao.escolhida { background: #ffd43b; }
-.opcao .marcas { display: block; font-size: 1rem; }
-.opcao .marcas:empty { display: none; }
-.acoes { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem; padding: 0.5rem 0 1rem; background: var(--fundo); }
-.discreto { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
-.recado { display: grid; gap: 1rem; text-align: center; font-size: 1.25rem; line-height: 1.4; }
-.recado h1 { font-size: 2.6rem; }
-.destaque { font-size: 3rem; font-weight: 800; line-height: 1; }
+.entrar .letreiro { margin-bottom: 1.25rem; font-size: min(6rem, calc((100vw - 2.5rem) / 4.4)); }
+.entrar button { margin-top: 1rem; }
+#codigo { padding: 0.25em; font-family: var(--fonte-cartaz); font-size: 3rem; line-height: 1; letter-spacing: 0.25em; text-indent: 0.25em; text-align: center; text-transform: uppercase; }
+
+.topo p:first-child { font-size: 1.15rem; font-weight: 700; }
+.relogio { font-size: 1.6rem; }
+.prompt { font-family: var(--fonte-cartaz); font-size: 2.3rem; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+
+/* Escrever e votar começam no alto, para o teclado não cobrir nada. */
+.escrever, .voto { display: grid; align-content: start; gap: 0.9rem; min-height: calc(100dvh - var(--rodape) - 2.25rem); }
+.contador { margin-top: -0.4rem; text-align: right; }
+
+.opcao { padding: 0.8rem 1rem; overflow-wrap: anywhere; text-wrap: balance; }
+.duelo-voto .opcao { min-height: 8.5rem; font-size: 2rem; }
+.duelo-voto .opcao:nth-of-type(1) { background: var(--cartaz-a); }
+.duelo-voto .opcao:nth-of-type(2) { background: var(--cartaz-b); }
+.mural .opcao { min-height: 4rem; background: var(--papel); font-size: 1.6rem; }
+.mural .opcao.escolhida { background: #ffd400; }
+.marcas { display: block; font-family: var(--fonte-texto); font-size: 1rem; font-weight: 700; }
+.marcas:empty { display: none; }
+.acoes { position: sticky; bottom: var(--rodape); display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem; padding: 0.75rem 0; background: var(--muro); }
+.discreto { background: var(--muro-escuro); color: var(--papel); }
+
+.recado { display: grid; gap: 1rem; justify-items: center; text-align: center; font-size: 1.3rem; line-height: 1.4; animation: surgir 0.3s ease-out; }
+.recado h1 { padding: 0.15em 0.4em 0.2em; background: var(--papel); color: var(--tinta); font-size: 3.4rem; text-wrap: balance; transform: rotate(-1.5deg); }
+.recado.bom h1 { background: var(--cartaz-a); }
+.destaque { font-family: var(--fonte-cartaz); font-size: 4rem; line-height: 1; }
+.cracha { font-size: 3.4rem; }
+
+/* Quem sou eu e quantos pontos tenho. */
+#eu { position: fixed; inset: auto 0 0; display: flex; justify-content: space-between; align-items: center; height: var(--rodape); padding: 0 1.25rem env(safe-area-inset-bottom); background: var(--muro-escuro); font-size: 1.4rem; font-weight: 700; }
+#eu { gap: 1rem; white-space: nowrap; }
+#eu .pessoa { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.7rem; }
+#pausa { font-size: 6rem; }

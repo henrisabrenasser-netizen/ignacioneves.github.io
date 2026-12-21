@@ -1,48 +1,121 @@
+/* Visual de lambe-lambe: cartazes de papel em degradê colados num muro. */
+@font-face { font-family: Cartaz; src: url('/fonts/cartaz.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: Texto; font-weight: 500; src: url('/fonts/texto-500.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: Texto; font-weight: 700; src: url('/fonts/texto-700.woff2') format('woff2'); font-display: swap; }
+
 :root {
-  --fundo: #1c1430;
-  --papel: #fff;
-  --cor-0: #ff6b6b; --cor-1: #ffa94d; --cor-2: #ffd43b; --cor-3: #a9e34b;
-  --cor-4: #51cf66; --cor-5: #38d9a9; --cor-6: #3bc9db; --cor-7: #4dabf7;
-  --cor-8: #9775fa; --cor-9: #da77f2; --cor-10: #f783ac; --cor-11: #ced4da;
+  --muro: #0e3b3a;
+  --muro-escuro: #092b2a;
+  --papel: #fff6dc;
+  --tinta: #141414;
+  --rosa: #ff5a92;
+
+  /* Os dois lados de um duelo têm a mesma cor na TV e no celular. */
+  --cartaz-a: linear-gradient(180deg, #ffd400 0 25%, #ff9a3d 62%, #ff5a92);
+  --cartaz-b: linear-gradient(180deg, #5fd4ff 0 20%, #8df0b4 60%, #fff04d);
+
+  --cor-0: #ff7b7b; --cor-1: #ffa94d; --cor-2: #ffd43b; --cor-3: #c0eb75;
+  --cor-4: #69db7c; --cor-5: #63e6be; --cor-6: #66d9e8; --cor-7: #74c0fc;
+  --cor-8: #b197fc; --cor-9: #e599f7; --cor-10: #faa2c1; --cor-11: #dee2e6;
+
+  --fonte-cartaz: Cartaz, 'Arial Narrow', Impact, sans-serif;
+  --fonte-texto: Texto, system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--fundo);
-  color: #fff;
-  font-family: system-ui, sans-serif;
+  background: var(--muro);
+  color: var(--papel);
+  font-family: var(--fonte-texto);
+  font-weight: 500;
 }
 
-h1, h2, p, ul { margin: 0; padding: 0; }
-ul { list-style: none; }
-h1, h2 { line-height: 1.1; }
+h1, h2, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2 { font-family: var(--fonte-cartaz); font-weight: 400; line-height: 1.05; }
 button { font: inherit; cursor: pointer; }
-button:disabled { cursor: default; opacity: 0.5; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 0.2rem solid var(--papel); outline-offset: 0.2rem; }
 
 #aviso:not(:empty) {
   position: fixed;
   inset: 0 0 auto;
   z-index: 10;
   padding: 0.6em;
-  background: #b3261e;
+  background: #a3182f;
+  color: #fff;
+  font-weight: 700;
   text-align: center;
 }
 
-.topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.relogio { min-width: 2ch; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; }
-.relogio.acabando { color: #ff8787; }
-.prompt { font-weight: 800; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
-.resposta, .opcao { overflow-wrap: anywhere; }
-
-[hidden] { display: none !important; }
-
 #pausa {
-  position: fixed; inset: 0; z-index: 5;
-  display: grid; place-items: center;
-  background: rgb(0 0 0 / 0.75);
-  font-weight: 800;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgb(9 43 42 / 0.9);
+  font-family: var(--fonte-cartaz);
+}
+#pausa p { padding: 0.1em 0.5em; background: var(--cartaz-a); color: var(--tinta); transform: rotate(-3deg); }
+
+.papel {
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+/* O nome do jogo: cada letra é um cartaz. */
+.letreiro { display: flex; justify-content: center; font-family: var(--fonte-cartaz); line-height: 1.05; text-transform: uppercase; }
+.letreiro span { padding: 0.02em 0.09em 0; background: var(--cartaz-a); color: var(--tinta); }
+.letreiro span:nth-child(even) { background: var(--cartaz-b); }
+.letreiro span:nth-child(3n + 1) { transform: rotate(-3deg); }
+.letreiro span:nth-child(3n + 2) { transform: translateY(0.05em) rotate(2deg); }
+.letreiro span:nth-child(3n) { transform: translateY(-0.04em) rotate(-1deg); }
+
+/* Etiqueta com o apelido, sempre na cor da pessoa. */
+.pessoa {
+  display: inline-block;
+  padding: 0.05em 0.4em 0.1em;
+  background: var(--cor);
+  color: var(--tinta);
+  font-family: var(--fonte-cartaz);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.relogio {
+  --fracao: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  background:
+    radial-gradient(var(--papel) 0 58%, transparent 60%),
+    conic-gradient(var(--marca, #ffd400) calc(var(--fracao) * 1turn), var(--muro-escuro) 0);
+  color: var(--tinta);
+  font-family: var(--fonte-cartaz);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.relogio:empty { visibility: hidden; }
+.relogio.acabando { --marca: var(--rosa); animation: pulsar 1s infinite; }
+
+@keyframes pulsar { 0%, 60%, 100% { transform: none; } 20% { transform: scale(1.12); } }
+@keyframes colar {
+  from { opacity: 0; transform: scale(1.35) rotate(var(--giro-antes, -8deg)); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: rotate(var(--giro, 0deg)); }
+}
+@keyframes surgir { from { opacity: 0; transform: translateY(0.6em); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition: none !important; }
 }

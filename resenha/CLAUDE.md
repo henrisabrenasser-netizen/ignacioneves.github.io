@@ -76,3 +76,8 @@ Fases, controladas só pelo servidor:
 - **Etapa 5:** "Jogar de novo" aparece no pódio e volta ao lobby com as mesmas pessoas e os pontos zerados.
 - **Etapa 5:** se o servidor for fechado, a sala acaba (estado em memória). A TV abre uma sala nova e os celulares voltam para a entrada.
 - **Etapa 6:** 181 prompts normais (26 com `{jogador}`) e 25 finais, todos com até 70 caracteres. Uma partida com 11 pessoas gasta 22 normais e 1 final. O tom foi liberado pelo "ok" geral, sem revisão prévia dos 20 exemplos.
+- **Etapa 7:** o visual é de cartaz de lambe-lambe: papel em degradê, letra preta condensada, colado num muro verde-escuro. Os lados do duelo têm a mesma cor na TV e no celular.
+- **Etapa 7:** as fontes (Sofia Sans Extra Condensed e Barlow, licença livre OFL) ficam em `public/fonts/`, para funcionar sem internet.
+- **Etapa 7:** na TV, 1rem acompanha a tela (80rem por 45rem) e nada rola. Texto de jogador vai dentro de `caixa()`, que acha a maior letra que cabe.
+- **Etapa 7:** no pódio, a TV mostra antes, por 10 s, quem escreveu o quê na final. O celular espera 14 s para dizer a colocação e não estragar a surpresa.
+- **Etapa 7:** os controles da TV somem após 3 s sem mexer o mouse. O som é gerado no navegador e só funciona depois do primeiro clique na página.

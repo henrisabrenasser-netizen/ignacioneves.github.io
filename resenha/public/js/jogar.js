@@ -1,12 +1,14 @@
-import { criarRelogio, el, memoria, numero, palco, pedir } from './comum.js';
+import { cor, criarRelogio, el, letreiro, memoria, numero, palco, pedir } from './comum.js';
 
 const MAX_APELIDO = 12;
 const MAX_RESPOSTA = 80;
 const VOTOS_NA_FINAL = 3;
+const ESPERA_DO_PODIO = 14_000; // para o celular não contar o final antes da TV
 
 const socket = io({ reconnectionDelayMax: 2000 });
 const principal = document.querySelector('main');
 const pausa = document.querySelector('#pausa');
+const rodape = document.querySelector('#eu');
 const mostrar = palco(principal);
 // Quando o tempo está acabando, o que já foi escrito ou escolhido é enviado sozinho.
 let enviarNoFim = null;
@@ -53,7 +55,7 @@ function telaEntrar({ mensagem = '' }) {
 
   return {
     no: el('form', { class: 'entrar', onsubmit: entrar },
-      el('h1', {}, 'Resenha'),
+      letreiro(),
       el('label', { for: 'codigo' }, 'Código da sala'),
       codigo,
       el('label', { for: 'apelido' }, 'Seu apelido'),
@@ -65,13 +67,13 @@ function telaEntrar({ mensagem = '' }) {
 }
 
 function telaEspera() {
-  const nome = el('p', { class: 'cracha' });
+  const nome = el('p', { class: 'cracha pessoa' });
   const texto = el('p');
   return {
-    no: el('section', { class: 'espera' }, el('h1', {}, 'Você entrou!'), nome, texto),
+    no: el('section', { class: 'recado bom' }, el('h1', {}, 'Você entrou!'), nome, texto),
     atualizar({ eu, totalJogadores }) {
       nome.textContent = eu.apelido;
-      nome.style.setProperty('--cor', `var(--cor-${eu.cor % 12})`);
+      nome.style.setProperty('--cor', cor(eu)['--cor']);
       texto.textContent = eu.plateia
         ? 'As vagas de jogador acabaram, então você é plateia: não responde, mas vota em tudo.'
         : `${totalJogadores} na sala. A partida começa pela TV.`;
@@ -80,9 +82,9 @@ function telaEspera() {
 }
 
 /** Tela só de texto, para quando não há nada a fazer no celular. */
-function telaRecado(titulo, texto, destaque) {
+function telaRecado(titulo, texto, { destaque, bom = false } = {}) {
   return () => ({
-    no: el('section', { class: 'recado' },
+    no: el('section', { class: `recado ${bom ? 'bom' : ''}` },
       el('h1', {}, titulo),
       destaque && el('p', { class: 'destaque' }, destaque),
       texto && el('p', {}, texto)),
@@ -168,7 +170,7 @@ function telaVoto({ duelo }) {
   }
 
   return {
-    no: el('section', { class: 'voto' },
+    no: el('section', { class: 'voto duelo-voto' },
       topo('Qual é a melhor?'), el('p', { class: 'prompt' }, duelo.prompt), botoes, erro),
   };
 }
@@ -213,7 +215,7 @@ function telaVotoFinal({ final }) {
 
   pintar();
   return {
-    no: el('section', { class: 'voto' },
+    no: el('section', { class: 'voto mural' },
       topo('Distribua 3 votos'), el('p', { class: 'prompt' }, final.prompt), botoes, erro,
       el('div', { class: 'acoes' }, limpar, enviar)),
     entrou() { enviarNoFim = mandar; },
@@ -221,23 +223,44 @@ function telaVotoFinal({ final }) {
   };
 }
 
-function telaResultado({ duelo, eu }) {
+function telaResultado({ duelo }) {
   if (!duelo.souAutor) return telaRecado('Olhe para a TV', 'O resultado está lá.')();
   return telaRecado(
     duelo.meusPontos > 0 ? 'Ponto seu!' : 'Não foi dessa vez',
-    `Seu total: ${numero(eu.pontos)}`,
-    `+${numero(duelo.meusPontos)}`,
+    null,
+    { destaque: `+${numero(duelo.meusPontos)}`, bom: duelo.meusPontos > 0 },
   )();
 }
 
-function telaColocacao({ fase, colocacao }) {
-  const fim = fase === 'PODIO';
-  if (!colocacao) return telaRecado(fim ? 'Fim de jogo' : 'Placar', 'O placar está na TV.')();
-  return telaRecado(
-    fim && colocacao.posicao === 1 ? 'Você ganhou!' : `${colocacao.posicao}º lugar`,
-    fim ? 'Para jogar de novo, é só esperar a TV.' : 'O placar está na TV.',
-    `${numero(colocacao.pontos)} pontos`,
-  )();
+function telaPlacar({ colocacao }) {
+  if (!colocacao) return telaRecado('Placar', 'Está na TV.')();
+  return telaRecado(`${colocacao.posicao}º lugar`, 'O placar completo está na TV.')();
+}
+
+function telaPodio({ colocacao }) {
+  const no = el('div', {}, telaRecado('E o pódio?', 'Olhe para a TV.')().no);
+  let espera = null;
+  function contar() {
+    const ganhou = colocacao?.posicao === 1;
+    const titulo = !colocacao ? 'Fim de jogo' : (ganhou && 'Você ganhou!') || `${colocacao.posicao}º lugar`;
+    no.replaceChildren(telaRecado(titulo, 'Fique por aqui: a próxima partida começa pela TV.', {
+      destaque: colocacao && `${numero(colocacao.pontos)} pontos`, bom: ganhou,
+    })().no);
+  }
+  return {
+    no,
+    entrou() { espera = setTimeout(contar, ESPERA_DO_PODIO); },
+    sair() { clearTimeout(espera); },
+  };
+}
+
+/** Barra de baixo: quem sou eu e quantos pontos tenho. */
+function atualizarRodape({ fase, eu }) {
+  rodape.hidden = ['LOBBY', 'PODIO'].includes(fase);
+  rodape.replaceChildren(
+    el('span', { class: 'pessoa', style: cor(eu) }, eu.apelido),
+    el('span', {}, eu.plateia ? 'plateia' : `${numero(eu.pontos)} pontos`),
+  );
 }
 
 /** Escolhe a tela conforme a fase. O nome muda sempre que a tela precisa ser refeita. */
@@ -255,7 +278,7 @@ function escolherTela(estado) {
       if (duelo.meuVoto !== null) return [`votou ${duelo.id}`, telaRecado('Voto enviado', 'Esperando os outros votarem.')];
       return [`voto ${duelo.id}`, telaVoto];
     case 'DUELO_RESULTADO': return [`resultado ${duelo.id}`, telaResultado];
-    case 'PLACAR': return [`placar ${rodada}`, telaColocacao];
+    case 'PLACAR': return [`placar ${rodada}`, telaPlacar];
     case 'FINAL_RESPONDER':
       if (eu.plateia) return ['final plateia', telaRecado('Final', 'Todo mundo está respondendo. Depois você vota.')];
       if (final.respondi) return ['final respondida', telaRecado('Resposta enviada', 'Agora é esperar o resto do pessoal.')];
@@ -264,7 +287,7 @@ function escolherTela(estado) {
       if (final.votei) return ['final votou', telaRecado('Votos enviados', 'O pódio aparece já já na TV.')];
       if (!final.podeVotar) return ['final sem voto', telaRecado('Só tem a sua resposta', 'Não há em quem votar.')];
       return ['final voto', telaVotoFinal];
-    default: return ['podio', telaColocacao];
+    default: return ['podio', telaPodio];
   }
 }
 
@@ -272,6 +295,7 @@ function desenhar(estado) {
   const [nome, tela] = escolherTela(estado);
   mostrar(`${estado.codigo} ${estado.partida} ${nome}`, tela, estado);
   relogio.ajustar(estado);
+  atualizarRodape(estado);
   // Em pausa o formulário fica atrás do aviso, com o texto intacto.
   pausa.hidden = !estado.pausado;
   principal.inert = estado.pausado;
@@ -288,6 +312,7 @@ function esquecerSala(mensagem) {
 function pedirEntrada(mensagem) {
   ultimoEstado = null;
   pausa.hidden = true;
+  rodape.hidden = true;
   principal.inert = false;
   relogio.ajustar({ restante: null, pausado: false });
   mostrar(`entrar ${mensagem ?? ''}`, telaEntrar, { mensagem });

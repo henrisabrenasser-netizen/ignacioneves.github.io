@@ -43,12 +43,14 @@ export const memoria = {
  * Mostra uma tela por vez dentro de `raiz`. Cada tela é uma função que recebe o
  * estado e devolve { no, atualizar }. Enquanto a chave não muda, a tela continua
  * a mesma e só é atualizada: assim não se perde o que alguém está digitando.
+ * Devolve se a tela é nova.
  */
 export function palco(raiz) {
   let chaveAtual = null;
   let tela = null;
   return function mostrar(chave, criar, estado) {
-    if (chave !== chaveAtual) {
+    const nova = chave !== chaveAtual;
+    if (nova) {
       tela?.sair?.();
       chaveAtual = chave;
       tela = criar(estado);
@@ -56,6 +58,7 @@ export function palco(raiz) {
       tela.entrou?.();
     }
     tela.atualizar?.(estado);
+    return nova;
   };
 }
 
@@ -67,12 +70,14 @@ export function palco(raiz) {
 export function criarRelogio(aoTique = () => {}) {
   let fim = null;
   let parado = null;
+  let total = null;
 
   function tique() {
     const falta = parado ?? (fim === null ? null : Math.max(0, fim - performance.now()));
     const texto = falta === null ? '' : String(Math.ceil(falta / 1000));
     for (const no of document.querySelectorAll('[data-relogio]')) {
       if (no.textContent !== texto) no.textContent = texto;
+      no.style.setProperty('--fracao', total ? falta / total : 1);
       no.classList.toggle('acabando', falta !== null && falta <= 10_000);
     }
     aoTique(parado === null ? falta : null);
@@ -80,7 +85,8 @@ export function criarRelogio(aoTique = () => {}) {
   setInterval(tique, 200);
 
   return {
-    ajustar({ restante, pausado }) {
+    ajustar({ restante, duracao = null, pausado }) {
+      total = duracao;
       parado = pausado ? restante : null;
       fim = restante === null ? null : performance.now() + restante;
       tique();
@@ -90,4 +96,15 @@ export function criarRelogio(aoTique = () => {}) {
 
 export function numero(valor) {
   return valor.toLocaleString('pt-BR');
+}
+
+/** Cor da pessoa, para usar em `style`. */
+export function cor({ cor: indice }) {
+  return { '--cor': `var(--cor-${indice % 12})` };
+}
+
+/** O nome do jogo, com uma letra por cartaz. */
+export function letreiro() {
+  return el('h1', { class: 'letreiro', 'aria-label': 'Resenha' },
+    [...'Resenha'].map((letra) => el('span', { 'aria-hidden': 'true' }, letra)));
 }

@@ -1,57 +1,137 @@
-/* A TV é lida do sofá: 1rem acompanha o tamanho da tela. */
-html { font-size: min(1.25vw, 2.2vh); }
-main { min-height: 100vh; display: grid; padding: 3rem; }
+/* A TV é lida do sofá e nunca rola. 1rem acompanha a tela: em 1920x1080 são 24px,
+   então a tela inteira tem sempre pelo menos 80rem por 45rem. */
+html { font-size: min(1.25vw, 2.2222vh); }
+body { overflow: hidden; }
+main { height: 100vh; padding: 2.2rem 3rem; }
+main > section, .cena > section { height: 100%; display: grid; gap: 1.5rem; }
+.cena { height: 100%; }
+body.parado { cursor: none; }
 
-.lobby { display: grid; grid-template-columns: 24rem 1fr; gap: 4rem; align-items: center; }
-.convite { display: grid; gap: 1.2rem; text-align: center; }
-.convite h1 { font-size: 5rem; }
-.qr { width: 100%; border-radius: 1rem; }
-.endereco { font-size: 1.6rem; overflow-wrap: anywhere; }
-.codigo { font-size: 6rem; font-weight: 800; letter-spacing: 0.15em; line-height: 1; margin-right: -0.15em; }
-.chegada h2 { font-size: 3rem; }
-.pessoas { display: flex; flex-wrap: wrap; align-content: start; gap: 1rem; margin-top: 2rem; }
-.pessoa { padding: 0.4em 0.8em; border-radius: 0.5em; background: var(--cor); color: #111; font-size: 2.6rem; font-weight: 700; }
-.pessoa.ausente { opacity: 0.45; }
-.plateia { margin-top: 2rem; font-size: 1.8rem; }
-.principal { margin-top: 2.5rem; padding: 0.5em 1.2em; border: 0; border-radius: 0.5em; background: #ffd43b; color: #111; font-size: 2.6rem; font-weight: 800; }
+/* Caixa de tamanho fixo cujo texto cresce até caber (ver "caber" em comum.js). */
+.caixa { display: grid; align-content: center; min-width: 0; min-height: 0; overflow: hidden; }
+.caixa > * { min-width: 0; font-family: var(--fonte-cartaz); line-height: 1.12; text-align: center; text-wrap: balance; }
 
-main > section:not(.lobby) { display: grid; grid-template-rows: auto auto 1fr auto; gap: 2rem; align-content: start; }
-.topo h1 { font-size: 3.4rem; }
-.topo p { font-size: 1.8rem; }
-.topo .relogio { font-size: 5rem; line-height: 1; }
-.prompt { font-size: 3.6rem; }
-.chamada { font-size: 4rem; font-weight: 800; }
-.pessoa.falta { background: transparent; box-shadow: inset 0 0 0 0.25rem var(--cor); color: #fff; }
-.rodape { min-height: 1.4em; font-size: 2.2rem; text-align: center; }
+.topo { min-height: 6rem; }
+.topo h1 { font-size: 4rem; }
+.topo p:not(.relogio) { font-size: 1.8rem; font-weight: 700; }
+.relogio { font-size: 3rem; }
 
-.cartazes { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
-.cartaz { display: flex; flex-direction: column; justify-content: center; gap: 1rem; padding: 2rem; border-radius: 1rem; background: var(--papel); color: #111; text-align: center; }
-.cartaz .resposta { font-size: 3.6rem; font-weight: 800; line-height: 1.15; }
-.cartaz.vazio .resposta { opacity: 0.4; }
-.cartaz.venceu { background: #ffd43b; }
-.cartaz .autor { font-size: 2.4rem; font-weight: 700; }
-.cartaz .pontos { font-size: 3rem; font-weight: 800; }
-.cartaz .pessoas { justify-content: center; margin: 0; }
-.cartaz .pessoa { font-size: 1.6rem; }
+.prompt { padding: 0.6rem 2rem; background: var(--papel); color: var(--tinta); transform: rotate(-0.4deg); }
 
-.linhas { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
-.linha { display: grid; grid-template-columns: 4rem 1fr 10rem 10rem; padding: 0.15em 0.6em; border-radius: 0.4em; background: var(--cor); color: #111; font-size: 2.2rem; font-weight: 700; }
-.linha .ganho, .linha .total { text-align: right; font-variant-numeric: tabular-nums; }
+.pessoas { display: flex; flex-wrap: wrap; align-content: start; gap: 1rem; }
+.pessoa { font-size: 3rem; }
+.pessoa:nth-child(3n + 1) { --giro: -1.5deg; transform: rotate(-1.5deg); }
+.pessoa:nth-child(3n) { --giro: 1.5deg; transform: rotate(1.5deg); }
+.pessoa.ausente { opacity: 0.4; }
 
-.mural { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.2rem; }
-.mural .cartaz { padding: 1rem; }
-.mural .resposta { font-size: 2rem; }
-.podio { grid-template-columns: 1fr 1fr; }
+/* --- Lobby --- */
+.lobby { grid-template-columns: 25rem 1fr; gap: 4rem !important; align-items: center; }
+.convite { display: grid; gap: 0.8rem; justify-items: center; padding: 1.3rem 1.8rem; background: var(--cartaz-a); color: var(--tinta); text-align: center; transform: rotate(-1.2deg); }
+.convite .instrucao { font-family: var(--fonte-cartaz); font-size: 2.7rem; line-height: 1.05; }
+.qr { width: 19rem; height: 19rem; image-rendering: pixelated; }
+.endereco { font-size: 1.5rem; font-weight: 700; overflow-wrap: anywhere; }
+.codigo { font-family: var(--fonte-cartaz); font-size: 7rem; line-height: 0.95; letter-spacing: 0.08em; margin-right: -0.08em; }
+.chegada { display: grid; gap: 1.6rem; justify-items: start; align-content: center; min-width: 0; height: 100%; padding-bottom: 3rem; }
+.chegada .letreiro { font-size: 10.4rem; }
+.chegada h2 { font-size: 3.2rem; }
+.chegada .pessoas { min-height: 9rem; }
+.chegada .pessoa.nova { animation: colar 0.35s ease-out; }
+.plateia { font-size: 1.6rem; }
+.principal { padding: 0.15em 0.7em 0.2em; border: 0; background: var(--cartaz-b); color: var(--tinta); font-family: var(--fonte-cartaz); font-size: 4rem; line-height: 1.1; }
+.principal:disabled { background: var(--muro-escuro); color: var(--papel); }
+
+/* --- Responder --- */
+.responder { grid-template-rows: auto 1fr auto; }
+.chamada { padding: 1.5rem 3rem; background: var(--cartaz-a); color: var(--tinta); transform: rotate(-0.6deg); animation: colar 0.4s ease-out; --giro: -0.6deg; }
+.rodada-2 .chamada { background: var(--cartaz-b); }
+.espera { display: grid; gap: 1rem; min-height: 13rem; align-content: start; }
+.espera h2 { font-size: 2.6rem; }
+.espera .pessoa { font-size: 2.6rem; }
+.pessoa.falta { background: transparent; color: var(--papel); box-shadow: inset 0 0 0 0.2rem var(--cor); }
+.pessoa.pronto { animation: colar 0.3s ease-out; }
+
+/* --- Duelo --- */
+.duelo { grid-template-rows: 5rem 6.5rem 1fr 9.5rem; }
+.duelo .topo { min-height: 0; }
+.duelo .topo > div { display: flex; align-items: baseline; gap: 1.5rem; }
+.duelo .relogio { font-size: 2.6rem; }
+.duelo .prompt { animation: surgir 0.4s ease-out; }
+.cartazes { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; min-height: 0; }
+.cartaz { position: relative; min-height: 0; padding: 1.5rem 2.5rem; color: var(--tinta); transition: transform 0.4s, opacity 0.4s, filter 0.4s; }
+.cartaz .caixa { height: 100%; }
+.cartazes .cartaz { transform: rotate(var(--giro)); animation: colar 0.35s ease-out backwards; }
+.cartazes .cartaz:first-child { --giro: -0.8deg; background: var(--cartaz-a); animation-delay: 0.5s; }
+.cartazes .cartaz:last-child { --giro: 0.8deg; --giro-antes: 8deg; background: var(--cartaz-b); animation-delay: 0.9s; }
+.cartaz.vazio { background: var(--muro-escuro) !important; color: var(--papel); }
+.cartaz.venceu { transform: scale(1.04) rotate(var(--giro)); z-index: 1; }
+.cartaz.perdeu { filter: grayscale(0.8) brightness(0.85); transform: scale(0.96) rotate(var(--giro)); }
+.carimbo { position: absolute; top: -1.4rem; left: -1rem; padding: 0.05em 0.4em 0.1em; background: #c1123f; color: #fff; font-family: var(--fonte-cartaz); font-size: 3rem; line-height: 1.15; --giro: -5deg; transform: rotate(-5deg); animation: colar 0.3s ease-out 1.9s backwards; }
+
+.faixa { display: grid; align-items: center; }
+.faixa .votos { font-family: var(--fonte-cartaz); font-size: 3.6rem; text-align: center; }
+.apuracao { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; height: 100%; }
+.lado { display: grid; gap: 0.7rem; align-content: start; }
+.lado .quem { display: flex; justify-content: space-between; align-items: center; animation: surgir 0.3s ease-out 0.2s backwards; }
+.lado .quem .pessoa { font-size: 3.2rem; transform: none; }
+.lado .pontos { font-family: var(--fonte-cartaz); font-size: 4rem; line-height: 1; animation: colar 0.3s ease-out 1.4s backwards; }
+.lado .pessoas { gap: 0.5rem; }
+.lado .pessoas .pessoa { font-size: 1.7rem; animation: colar 0.25s ease-out backwards; animation-delay: calc(0.6s + var(--ordem) * 0.07s); }
+.lado .pessoas.muitos { gap: 0.35rem; }
+.lado .pessoas.muitos .pessoa { font-size: 1.3rem; }
+
+/* --- Placar --- */
+.placar { grid-template-rows: auto 1fr; }
+.linhas { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--por-coluna), minmax(0, 5.6rem)); grid-auto-columns: minmax(0, 1fr); gap: 0.8rem 2.5rem; align-content: center; min-height: 0; }
+.linha { display: grid; grid-template-columns: 4.5rem 1fr auto 9rem; align-items: center; gap: 1rem; padding: 0 1.2rem; background: var(--cor); color: var(--tinta); font-family: var(--fonte-cartaz); font-size: 3rem; line-height: 1.1; white-space: nowrap; animation: surgir 0.35s ease-out backwards; animation-delay: calc(var(--ordem) * 0.08s); }
+.linha :nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.linha .ganho { font-family: var(--fonte-texto); font-weight: 700; font-size: 1.5rem; }
+.linha .total { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* --- Final --- */
+/* Aqui a pergunta divide a linha com o relógio, para sobrar altura para 12 respostas. */
+.final { grid-template-rows: 7rem 1fr 3rem; }
+.final.revelada { grid-template-rows: 7rem 1fr; }
+.pergunta { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem; min-height: 0; }
+.pergunta .caixa { height: 100%; }
+.mural { display: grid; grid-template-columns: repeat(var(--colunas), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 1.4rem; min-height: 0; }
+.mural .cartaz { padding: 0.8rem 1.4rem; background: var(--cartaz-a); animation: colar 0.3s ease-out backwards; animation-delay: calc(var(--ordem) * 0.12s); }
+.mural .cartaz:nth-child(even) { background: var(--cartaz-b); }
+.mural .cartaz:nth-child(3n + 1) { --giro: -0.8deg; transform: rotate(-0.8deg); }
+.mural .cartaz:nth-child(3n) { --giro: 0.8deg; transform: rotate(0.8deg); }
+.final .votos { font-family: var(--fonte-cartaz); font-size: 2.6rem; line-height: 1.1; }
+.revelada .cartaz { display: grid; grid-template-rows: 1fr auto; gap: 0.4rem; }
+.revelada .rodape { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; white-space: nowrap; font-family: var(--fonte-cartaz); font-size: 1.9rem; }
+.revelada .rodape .pessoa { overflow: hidden; text-overflow: ellipsis; font-size: 1.7rem; transform: none; box-shadow: 0 0 0 0.15rem var(--tinta); }
+
+/* --- Pódio --- */
+.podio { grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; }
 .podio .topo { grid-column: 1 / -1; }
-.podio .prompt { font-size: 2rem; }
-.respostas-da-final li { margin-top: 0.8rem; font-size: 1.6rem; line-height: 1.3; }
+.degraus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; align-items: end; min-height: 0; }
+.degrau { display: grid; justify-items: center; gap: 0.6rem; animation: subir 0.6s ease-out backwards; animation-delay: var(--entrada); }
+.degrau .pessoa { font-size: 3.6rem; transform: none; }
+.degrau .bloco { display: grid; align-content: start; justify-items: center; width: 100%; height: var(--altura); padding-top: 0.8rem; background: var(--cartaz-b); color: var(--tinta); font-family: var(--fonte-cartaz); }
+.degrau.primeiro .bloco { background: var(--cartaz-a); }
+.degrau.primeiro .pessoa { font-size: 5rem; }
+.degrau .lugar { font-size: 6rem; line-height: 1; }
+.degrau .total { font-size: 3rem; line-height: 1.1; }
+.podio .linhas { width: 30rem; grid-template-rows: none; grid-auto-flow: row; grid-auto-rows: minmax(0, 3.4rem); align-content: end; gap: 0.5rem; }
+.podio .linha { grid-template-columns: 3.2rem 1fr auto; font-size: 2rem; }
+.podio .linha .ganho { display: none; }
+.confete { position: fixed; z-index: -1; top: -2rem; left: var(--x); width: 0.9rem; height: 1.5rem; background: var(--cor); pointer-events: none; animation: cair var(--tempo) linear var(--espera) 3 backwards; }
+@keyframes subir { from { opacity: 0; transform: translateY(100%); } }
+@keyframes cair { from { transform: none; } to { transform: translate(var(--desvio), 110vh) rotate(900deg); } }
 
-#pausa { font-size: 10rem; }
-#controles { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 6; display: flex; gap: 0.8rem; }
-#controles button, dialog button { padding: 0.4em 0.9em; border: 0; border-radius: 0.4em; background: #fff; color: #111; font-size: 1.4rem; font-weight: 700; }
-#controles .destaque { background: #ffd43b; }
-dialog { width: min(40rem, 90vw); max-height: 90vh; padding: 2rem; border: 0; border-radius: 1rem; font-size: 1.6rem; }
+/* --- Controles do anfitrião --- */
+#pausa { font-size: 14rem; }
+#controles { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 6; display: flex; gap: 0.6rem; transition: opacity 0.3s; }
+.parado #controles:not(:focus-within) { opacity: 0; }
+#controles button, dialog button { padding: 0.4em 0.9em; border: 0; background: var(--papel); color: var(--tinta); font-size: 1.3rem; font-weight: 700; }
+#controles .destaque { background: #ffd400; }
+dialog { width: min(42rem, 90vw); max-height: 90vh; padding: 2rem; border: 0; background: var(--papel); color: var(--tinta); font-size: 1.6rem; }
+dialog::backdrop { background: rgb(9 43 42 / 0.8); }
+dialog h2 { font-size: 3rem; }
 dialog ul { margin: 1rem 0; }
-dialog li { display: flex; align-items: center; gap: 1rem; padding: 0.4rem 0; }
-dialog li button { margin-left: auto; background: #b3261e; color: #fff; }
-.situacao { opacity: 0.7; font-size: 1.2rem; }
+dialog li { display: flex; align-items: center; gap: 1rem; padding: 0.4rem 0; font-weight: 700; }
+dialog li button { margin-left: auto; background: #a3182f; color: #fff; }
+dialog form button { background: var(--muro); color: var(--papel); }
+.situacao { font-size: 1.2rem; font-weight: 500; }
