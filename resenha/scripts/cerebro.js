@@ -9,17 +9,28 @@ const RESPOSTAS = [
   'áudio de 9 minutos em velocidade 0,5', 'nada que um café não resolva', 'reunião que podia ser e-mail',
   'a senha é o CPF do vizinho', 'uma capivara de óculos escuros', 'ele disse que já estava chegando',
   'três quilos de farofa', 'cadeira de plástico branca', 'o grupo da família às 7 da manhã',
+  'um pix de 12 centavos', 'a vizinha que sabe de tudo', 'pão com ovo e arrependimento', 'meu ex com violão',
+  'um pombo com crachá', 'desculpa, tava no mudo', 'a conta do bar dividida por igual', 'só mais cinco minutinhos',
+  'um coach de coach', 'a sogra no karaokê', 'o último pedaço de pizza', 'um panetone de março',
+  'o tio do pavê em pessoa', 'uma air fryer de segunda mão', 'chorar no banheiro da firma', 'tapa na TV pra funcionar',
+  'um grupo com 312 mensagens', 'a gaveta das sacolinhas', 'dançar sem música', 'um cachorro caramelo de gravata',
+  'ligar em vez de mandar mensagem', 'a unha do pé', 'a playlist da academia', 'um bolo com cabelo',
+  'o moço da internet que não veio', 'uma promoção de 1%', 'o travesseiro do hotel', 'miojo cru na laje',
 ];
 const MENTIRAS = [
   'um porco premiado', 'dois sacos de cimento', 'uma sanfona', 'um fantasma', 'uma vaca leiteira',
   'pão com mortadela', 'uma cadeira elétrica', 'um ventríloquo', 'uma peruca real', 'um bode',
   'sabonete usado', 'uma roda-gigante', 'um tijolo', 'o próprio irmão', 'uma banheira de gelatina',
+  'cocada', 'um jumento', 'um guarda-chuva', 'melancias', 'um dentista', 'cartas de amor', 'um trombone',
+  'água de coco', 'galinhas', 'um tamanco', 'queijo derretido', 'uma múmia', 'abacaxis', 'um espelho rachado',
 ];
 const FRASES = [
   'Uma galinha dirigindo um ônibus', 'Um padre surfando', 'Dois pombos jogando xadrez',
   'O sol tomando sorvete', 'Um sofá correndo maratona', 'Um tubarão no dentista',
   'Uma sogra astronauta', 'Um bode de patins', 'Um ovo com medo da frigideira',
   'Uma onça na aula de dança', 'Um cacto carente', 'Um robô com dor nas costas',
+  'Um vampiro na praia', 'Uma vaca fazendo ioga', 'Um pinguim vendendo picolé', 'O Papai Noel na academia',
+  'Uma batata de óculos', 'Um polvo na bateria', 'Um dinossauro no elevador', 'Um fantasma com soluço',
 ];
 
 const sorteador = (acaso) => (lista) => lista[Math.floor(acaso() * lista.length)];

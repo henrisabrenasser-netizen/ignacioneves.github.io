@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Resenha</title>
+  <meta name="claude:search" content="Resenha, um pacote de cinco jogos de festa em português para jogar no navegador contra bots. A página mostra a TV em cima e o celular embaixo. Tem duelo de respostas, blefe com fatos absurdos, palavra secreta com infiltrado, votação sobre a turma e telefone sem fio com desenho. Visual de cartazes de lambe-lambe coloridos num muro verde.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0e3b3a">
+  <link rel="stylesheet" href="public/css/base.css">
+  <link rel="stylesheet" href="demo/demo.css">
+  <script type="importmap">{ "imports": { "node:crypto": "./demo/crypto.js", "node:fs": "./demo/fs.js" } }</script>
+</head>
+<body>
+  <main id="mesa">
+    <div id="palco-tv">
+      <iframe id="tv" title="Tela da TV" allow="autoplay; fullscreen"></iframe>
+      <button id="ampliar" type="button">Ampliar a TV</button>
+    </div>
+    <ul id="falas" aria-label="Dicas ditas em voz alta" hidden></ul>
+    <iframe id="celular" title="Tela do celular"></iframe>
+  </main>
+  <section id="abertura">
+    <h1 class="titulo">Resenha</h1>
+    <p>Esta página tem a TV e o seu celular juntos.</p>
+    <p>Cinco bots jogam com você. Se sair da página, a partida pausa.</p>
+    <button id="comecar" class="folha" type="button" disabled>Carregando...</button>
+  </section>
+  <script type="module" src="demo/motor.js"></script>
+</body>
+</html>

@@ -68,9 +68,11 @@ function telaLobby() {
   return {
     no: el('section', { class: 'lobby' },
       el('div', { class: 'convite folha' },
-        el('p', { class: 'instrucao' }, 'Aponte a câmera do celular'),
-        el('img', { class: 'qr', src: convite.qr, alt: 'QR code para entrar na sala' }),
-        el('p', { class: 'endereco' }, convite.endereco.replace(/^https?:\/\//, '')),
+        convite.qr ? [
+          el('p', { class: 'instrucao' }, 'Aponte a câmera do celular'),
+          el('img', { class: 'qr', src: convite.qr, alt: 'QR code para entrar na sala' }),
+          el('p', { class: 'endereco' }, convite.endereco.replace(/^https?:\/\//, '')),
+        ] : el('p', { class: 'instrucao sem-qr' }, convite.recado),
         el('p', { class: 'codigo' }, convite.codigo)),
       el('div', { class: 'chegada' },
         el('header', {}, letreiro(), el('div', {}, contagem, semSom)),

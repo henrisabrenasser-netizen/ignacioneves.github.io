@@ -20,7 +20,8 @@ const aviso = document.querySelector('#aviso');
 const menu = document.querySelector('#menu');
 const cena = palco(principal);
 const contagem = criarRelogio((falta, parte) => cena.tique(parte, falta));
-let codigoDoLink = new URLSearchParams(location.search).get('sala')?.trim().toUpperCase() ?? '';
+// O QR usa `?sala=`; a demonstração, `#sala=`.
+let codigoDoLink = new URLSearchParams(location.search || location.hash.slice(1)).get('sala')?.trim().toUpperCase() ?? '';
 
 // { codigo, token, apelido, cara }: é com isso que o celular volta depois de recarregar.
 let sessao = memoria.ler('resenha.jogador');

@@ -1,17 +1,22 @@
 // Carrega os textos dos jogos de `data/` e monta os montes que o baralho sorteia.
 import { readFileSync } from 'node:fs';
 
+export const ARQUIVOS = ['prompts', 'fatos', 'quem', 'frases', 'palavras'];
+
 const ler = (nome) => JSON.parse(readFileSync(new URL(`../data/${nome}.json`, import.meta.url), 'utf8'));
 
-export function carregarMontes() {
+/** @param textos o conteúdo dos arquivos de `data/`, pelo nome */
+export function montar(textos) {
   return {
-    ...ler('prompts'), // normais e finais, do Na Lata
-    fatos: ler('fatos'),
-    quem: ler('quem'),
-    frases: ler('frases'),
-    palavras: Object.entries(ler('palavras')).flatMap(([categoria, palavras]) => (
+    ...textos.prompts, // normais e finais, do Na Lata
+    fatos: textos.fatos,
+    quem: textos.quem,
+    frases: textos.frases,
+    palavras: Object.entries(textos.palavras).flatMap(([categoria, palavras]) => (
       palavras.map((palavra) => ({
         categoria, palavra, vizinhas: palavras.filter((outra) => outra !== palavra),
       })))),
   };
 }
+
+export const carregarMontes = () => montar(Object.fromEntries(ARQUIVOS.map((nome) => [nome, ler(nome)])));

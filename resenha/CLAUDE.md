@@ -16,6 +16,7 @@ Cinco party games para 3 a 12 pessoas. O PC ligado na TV mostra a partida e cada
 - `npm run bots -- 11`: os cinco jogos inteiros e acelerados com 11 bots, com servidor próprio
 - `npm run bots -- 11 cao`: só um jogo (ids em `public/js/catalogo.js`)
 - `npm run bots -- 10 BCDF`: 10 bots entram na sala BCDF do servidor aberto, no ritmo normal
+- `npm run demo`: monta em `demo/pronta/` a versão que roda inteira no navegador, contra bots
 - `VELOCIDADE=20` acelera todas as fases (só para testes)
 
 ## Tecnologia
@@ -26,6 +27,7 @@ Cinco party games para 3 a 12 pessoas. O PC ligado na TV mostra a partida e cada
 
 ## Organização
 - `server/index.js`: rede (Express e Socket.IO)
+- `server/conexao.js`: o que cada tela pode pedir ao servidor. Serve ao jogo de verdade e à demonstração
 - `server/sala.js`: salas, conexões, quem comanda e o que cada tela pode ver (`visaoTv` e `visaoCelular`)
 - `server/jogo.js`: núcleo de qualquer partida (pessoas, relógio, pausa, pontos, fases). Lógica pura, sem rede nem relógio próprio
 - `server/jogos/`: um arquivo por jogo, cada um uma classe que estende `Modo` (`modo.js`), e `index.js`, que junta todos
@@ -35,6 +37,7 @@ Cinco party games para 3 a 12 pessoas. O PC ligado na TV mostra a partida e cada
 - `public/js/comum.js` (as duas telas), `caras.js` (caras e símbolos em SVG), `tracos.js` (desenhos), `sons.js` (efeitos, música e narrador, só na TV)
 - `public/css/`: `base.css` (as duas telas), `tv.css`, `tv-jogos.css`, `jogar.css`. Texturas em `public/img/`, fontes em `public/fonts/`
 - `data/`: conteúdo de cada jogo. `scripts/cerebro.js` decide o que um bot faz; serve a `scripts/bots.js` e aos testes
+- `demo/`: a página com TV, celular e 5 bots, sem servidor. `motor.js` roda o servidor dentro da página, `ponte.js` faz o papel do Socket.IO em cada tela, e `dicas.json` é o que os bots falam no Infiltrado
 
 Para criar um jogo: entrada em `catalogo.js`, classe em `server/jogos/`, telas em `public/js/tv/` e `public/js/celular/`, decisões em `cerebro.js` e testes. `tests/sala.test.js` já joga partidas ao acaso de todos e confere se algum segredo vaza.
 
@@ -103,3 +106,5 @@ A partir daqui, decisões da rodada de melhorias (cinco jogos). Onde contrariam 
 - **Melhorias:** cada jogador monta uma cara (olhos, boca e enfeite). O SVG é marcação fixa em `caras.js`; é o único lugar com `innerHTML`, e texto de jogador nunca passa por lá.
 - **Melhorias:** o narrador é a voz do próprio sistema (`speechSynthesis`), e a música é gerada nota a nota. Nada é baixado.
 - **Melhorias:** a revelação do Caô e a do É a Sua Cara seguem o relógio do servidor (`tique`), então pausar ou recarregar a TV não perde o ponto.
+- **Demonstração:** a versão no navegador foi feita para abrir o jogo no celular sem PC. É uma pessoa contra bots; para jogar com amigos continua valendo o servidor no PC. Ela usa os mesmos arquivos de `server/` e `public/`: mudou o jogo, rode `npm run demo` e atualize a página.
+- **Demonstração:** palavra nova em `palavras.json` precisa de duas dicas em `demo/dicas.json` (o `npm test` cobra).

@@ -159,6 +159,16 @@ Os testes automáticos:
 npm test
 ```
 
+## Demonstração no celular
+
+Há uma versão que roda inteira no navegador, com a TV e o celular na mesma página e 5 bots no lugar dos amigos. Para montar:
+
+```bash
+npm run demo
+```
+
+O resultado fica em `demo/pronta/` e pode ser publicado em qualquer hospedagem de arquivos. Para jogar com gente de verdade, use o passo a passo do começo.
+
 ## Mudar as perguntas
 
 Edite os arquivos de `data/` e abra o jogo de novo. O `npm test` avisa se algo ficou repetido ou comprido demais.
